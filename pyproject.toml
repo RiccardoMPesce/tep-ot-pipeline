@@ -1,0 +1,54 @@
+[project]
+name = "tep-ot-pipeline"
+version = "0.1.0"
+description = "Tennessee Eastman Process as a live plant: OPC UA, historian, Grafana, multivariate fault detection, IEC 62443 architecture."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+# Runtime dependencies are added one at a time, by the step that needs them,
+# with the reason recorded in docs/DECISIONS.md.
+dependencies = []
+
+# No [build-system]: this is a uv "project", not an installable package.
+# Top-level folders (opcua_server/, collector/, analytics/) are imported directly.
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # import sorting
+    "B",       # bugbear: likely bugs
+    "UP",      # pyupgrade: modern syntax for py311
+    "N",       # pep8 naming
+    "D",       # docstrings
+    "ANN",     # type annotations everywhere
+    "SIM",     # simplifications
+    "PT",      # pytest style
+    "LOG", "G", # logging misuse
+    "T20",     # no print(): use logging
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests document themselves through their names; docstrings and return
+# annotations there are noise.
+"tests/**" = ["D", "ANN201"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests import opcua_server, collector, analytics without packaging.
+pythonpath = ["."]
+addopts = "-ra --strict-markers"

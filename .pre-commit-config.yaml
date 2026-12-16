@@ -1,0 +1,9 @@
+# Runs on every `git commit` once `make setup` has installed the hook.
+# Keep `rev` equal to the ruff version in uv.lock, so the hook and `make lint` agree.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

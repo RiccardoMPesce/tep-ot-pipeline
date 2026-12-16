@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- tep-ot-pipeline ---------------------------------------------------------
+# Datasets are downloaded by script, never committed.
+data/*
+!data/.gitkeep
+*.csv
+*.parquet
+*.dat
+*.RData
+*.mat
+# Local scratch outputs (figures, exports) stay out of git unless promoted to docs/.
+outputs/
