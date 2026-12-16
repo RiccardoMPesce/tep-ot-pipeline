@@ -82,9 +82,9 @@ Priority: **correctness > clarity > performance.**
 
 ## A7. Documentation rules
 - Each step: `docs/notes/stepX.Y.md` written **by the owner** (what, why, how it maps to a real plant,
-  open questions). Claude reviews it for correctness.
+  open questions). Claude reviews it for correctness. After reviewing, Claude formats, integrates them with correct answers and updates them, step by step once it is completed.
 - Non-trivial choices → `docs/DECISIONS.md`.
-- New terms → `docs/GLOSSARY.md`, in the owner's words. Claude checks definitions and does not write
+- New terms → `docs/GLOSSARY.md`, in the owner's words. Claude checks definitions, gives feedback and modifies them as needed.
   them.
 - `README.md` stays runnable at every milestone.
 
