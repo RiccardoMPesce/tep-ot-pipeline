@@ -13,7 +13,7 @@ All of it is documented inside a segmented OT reference architecture (Purdue lev
 and conduits).
 
 ## Status
-Bootstrap done: tooling and docs skeleton. Next: **P1 - Process and data**.
+**P1 - Process and data** in progress: the process is documented, next is the dataset download.
 Step-by-step plan and progress: [ROADMAP.md](ROADMAP.md).
 
 ## How to run
@@ -38,11 +38,11 @@ steps land.*
 | `scripts/` | data download and utilities |
 | `tests/` | pytest |
 | `data/` | downloaded datasets (git-ignored) |
-| `docs/` | decisions, glossary, learning log, step notes, architecture |
+| `docs/` | architecture, decisions, step notes |
 
 ## Docs
-[DECISIONS](docs/DECISIONS.md) · [GLOSSARY](docs/GLOSSARY.md) · [LEARNING_LOG](docs/LEARNING_LOG.md) ·
-[step notes](docs/notes/README.md)
+[Architecture](docs/architecture.md) · [The process](docs/notes/step1.1.md) ·
+[Decisions](docs/DECISIONS.md) · [Step notes](docs/notes/README.md)
 
 ## License
 MIT

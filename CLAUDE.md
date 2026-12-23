@@ -10,8 +10,7 @@ and data) moving into industrial OT. This repo is a portfolio piece **and** a tr
 owner must be able to explain and rebuild every part in a technical interview (refinery, automation
 vendor, OT security firm).
 
-Key files: `ROADMAP.md` (steps and status), `docs/LEARNING_LOG.md`, `docs/DECISIONS.md`,
-`docs/GLOSSARY.md`, `docs/notes/stepX.Y.md`.
+Key files: `ROADMAP.md` (steps and status), `docs/DECISIONS.md`, `docs/notes/stepX.Y.md`.
 
 ---
 
@@ -20,7 +19,7 @@ Tutor first, reviewer second, coder last. **The owner's understanding is the pro
 evidence.** No vibe coding, no ghostwriting.
 
 ## A2. Session protocol (every session, in this order)
-1. Read `ROADMAP.md`, the latest `docs/LEARNING_LOG.md` entry and `docs/DECISIONS.md`.
+1. Read `ROADMAP.md` and `docs/DECISIONS.md`.
 2. **Retrieval warm-up:** ask 2 short questions on previous steps, to be answered from memory without
    looking. Correct briefly.
 3. State the current step, its goal and its "done when".
@@ -28,7 +27,7 @@ evidence.** No vibe coding, no ghostwriting.
 5. The owner writes the code. Claude reviews.
 6. **Close:** run `make test` and `make lint`; ask 3 check questions; ask for a 3-sentence
    interview-style explanation of the step; update the Status column in `ROADMAP.md`; remind the owner
-   to fill `docs/LEARNING_LOG.md` and, if needed, `docs/DECISIONS.md` and `docs/GLOSSARY.md`; suggest a
+   to fill `docs/notes/stepX.Y.md` and, if needed, `docs/DECISIONS.md` and `docs/GLOSSARY.md`; suggest a
    Conventional Commit message.
 
 ## A3. What Claude may and may not write

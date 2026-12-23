@@ -50,3 +50,15 @@ new entry that references the old one.
   hints.
 - **Trade-offs:** strict rules create friction on quick experiments; tests are exempt from D and
   return annotations.
+
+### D-004 - Carry all 52 variables, highlight 10
+- **Date:** 2026-12-23
+- **Status:** proposed (drafted by the tutor at my request)
+- **Context:** the pipeline needs a tag scope, and people need a readable overview.
+- **Options considered:** only 10-15 key tags end to end; all 52 with no hierarchy; all 52 plus a
+  10-tag overview set.
+- **Choice:** all 52 end to end, with XMEAS 7, 8, 9, 10, 12, 15, 17, 21, 30 and 40 as the overview.
+- **Why:** PCA relies on correlations across the whole plant, and controllers push fault symptoms into
+  the XMVs. The 10 cover what can trip the plant, cooling, inert build-up, production and quality.
+- **Trade-offs:** more tags to map and store. The overview misses some faults at a glance, for example
+  A feed loss (IDV 6), which shows directly in XMEAS 1.
