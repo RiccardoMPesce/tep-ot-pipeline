@@ -75,7 +75,7 @@ section) you should confirm when you open them.
   key XMEAS sit. No code.
 - **Done when:** the sketch is in `docs/` and I can explain the process in 2 minutes without notes,
   naming every unit and what it does.
-- **Note:** `docs/notes/step1.1.md`. Start `GLOSSARY.md` (XMEAS, XMV, IDV, purge, stripper, inert, ...).
+- **Note:** `docs/notes/step1.1.md`. GLOSSARY: XMEAS, XMV, IDV, purge, stripper, inert, ...
 
 ### 1.2 Choose and download the dataset
 - **Goal:** a reproducible script that fetches the TEP data into `data/` and verifies it.
@@ -92,8 +92,8 @@ section) you should confirm when you open them.
   2. How will you prove next month that you are using exactly the same files? (hint: hashes)
   3. Where in a real plant does "the data" come from? Who would you ask, and in what format?
 - **What I build:** `scripts/download_data.py` (download, checksum verify, idempotent: skip if already
-  present and valid); `make data` target; source URL and SHA-256 in `config/`. **First runtime
-  dependency decision** (e.g. `requests`, or stdlib `urllib`): state why.
+  present and valid); `make data` and `make data-pin` targets; settings in `.env`, SHA-256 in
+  `config/dataset.lock.json`. No runtime dependency: stdlib `urllib` is enough (D-006).
 - **Done when:** `rm -rf data/* && make data` restores the data and checksums pass; a test covers the
   checksum function (good file + corrupted file).
 - **Note:** `docs/notes/step1.2.md`. **DECISIONS:** dataset choice.
@@ -251,7 +251,7 @@ section) you should confirm when you open them.
 - **4.3 T² and SPE (Q) with control limits:** F-distribution limit for T²; Jackson & Mudholkar 1979
   (*Technometrics* 21(3)) for SPE *(verify)*; empirical-percentile alternative; "how do you know
   this limit is right?"
-- **4.4 Evaluation on all 21 faults:** false alarm rate on normal test data, detection rate, detection
+- **4.4 Evaluation on all 20 faults:** false alarm rate on normal test data, detection rate, detection
   delay; consecutive-sample rule to reduce false alarms. Results table in README.
 - **4.5 Hard faults:** IDV(3), (9), (15) are widely reported as nearly undetectable with PCA. Why?
   What would a plant do instead?

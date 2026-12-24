@@ -39,7 +39,7 @@ All 52 variables go through the pipeline and into PCA, because faults often show
 - Analysers are slow: 30 updates every 6 min and 40 every 15 min, each with an equal dead time. Between updates the value is held, so trends look like a staircase.
 - The simulator's level trips are liquid volumes in m³, while XMEAS 8, 12 and 15 are in %. Convert before drawing a limit on a trend.
 
-**Sources:** numbering, units, analyser timing and shutdown limits are from the authors' simulator code (`teprob.f`). Control loops are from `temain_mod.f`, and normal values are means of `d00_te.dat`, all in [this mirror of the Braatz files](https://github.com/camaramm/tennessee-eastman-profBraatz). Dataset choice is still open (step 1.2).
+**Sources:** numbering, units, analyser timing and shutdown limits are from the authors' simulator code (`teprob.f`). Control loops are from `temain_mod.f`, and normal values are means of `d00_te.dat`, all in [this mirror of the Braatz files](https://github.com/camaramm/tennessee-eastman-profBraatz). The project itself uses the Rieth 2017 dataset ([step 1.2](step1.2.md)).
 
 ## Tennessee Eastman Process (TEP): original paper (Downs & Vogel, 1993)
 

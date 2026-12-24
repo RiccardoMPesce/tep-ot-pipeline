@@ -62,3 +62,31 @@ new entry that references the old one.
   the XMVs. The 10 cover what can trip the plant, cooling, inert build-up, production and quality.
 - **Trade-offs:** more tags to map and store. The overview misses some faults at a glance, for example
   A feed loss (IDV 6), which shows directly in XMEAS 1.
+
+### D-005 - Dataset: Rieth et al. 2017
+- **Date:** 2026-12-23
+- **Status:** proposed (my choice; reasoning drafted by the tutor)
+- **Context:** fault detection needs data whose results can be trusted and reproduced.
+- **Options considered:** Braatz files (one training and one test run per fault, a few MB, only on
+  unofficial mirrors); Rieth 2017 (500 runs per fault, 1.4 GB, official archive with a DOI).
+- **Choice:** Rieth 2017, version 1.0. Download three of its four files by default (0.9 GB) and leave
+  out `TEP_Faulty_Training.RData`.
+- **Why:** 500 independent runs show how much a detection rate or delay varies, which one run cannot.
+  The DOI and published checksums also solve the provenance problem of the mirrors. PCA trains on
+  normal data only, so the faulty training file is not needed.
+- **Trade-offs:** larger download and memory use (step 1.3 must load it selectively); R file format;
+  20 faults instead of 21; many published results use the Braatz files, so comparing with them needs care.
+
+### D-006 - Data integrity: a committed lock file, standard library only
+- **Date:** 2026-12-23
+- **Status:** proposed (drafted by the tutor)
+- **Context:** the data is not in git, so something else must prove that every machine has the same files.
+- **Options considered:** no check; the publisher's MD5 looked up on every run; checksums in `.env`;
+  SHA-256 in a committed lock file. For HTTP: `requests` or the standard library's `urllib`.
+- **Choice:** `make data-pin` checks files against the publisher once and writes
+  `config/dataset.lock.json`; `make data` enforces that file. HTTP with `urllib`.
+- **Why:** the lock keeps working if the publisher changes a file, and git shows who changed a pin and
+  when. `.env` is private to each machine, so a checksum there would prove nothing to anyone else. Two
+  plain GET requests do not justify a dependency.
+- **Trade-offs:** one manual step per new file. A cut download restarts from zero, because resuming
+  would add code for a rare case. Pinning needs the publisher to be online.

@@ -10,7 +10,8 @@ and data) moving into industrial OT. This repo is a portfolio piece **and** a tr
 owner must be able to explain and rebuild every part in a technical interview (refinery, automation
 vendor, OT security firm).
 
-Key files: `ROADMAP.md` (steps and status), `docs/DECISIONS.md`, `docs/notes/stepX.Y.md`.
+Key files: `ROADMAP.md` (steps and status), `docs/DECISIONS.md`, `docs/GLOSSARY.md`,
+`docs/notes/stepX.Y.md`.
 
 ---
 
@@ -84,7 +85,6 @@ Priority: **correctness > clarity > performance.**
   open questions). Claude reviews it for correctness. After reviewing, Claude formats, integrates them with correct answers and updates them, step by step once it is completed.
 - Non-trivial choices → `docs/DECISIONS.md`.
 - New terms → `docs/GLOSSARY.md`, in the owner's words. Claude checks definitions, gives feedback and modifies them as needed.
-  them.
 - `README.md` stays runnable at every milestone.
 
 ## A8. Scope guard
@@ -100,3 +100,5 @@ If the owner drifts (new features, platforms, agents, UIs), name it and bring th
 | `make lint` | ruff check + format check (no changes) |
 | `make format` | ruff autofix + format |
 | `make test` | pytest |
+| `make data` | download missing or damaged dataset files and verify them against the lock file |
+| `make data-pin` | run once per new file: verify against the publisher, record its SHA-256 |

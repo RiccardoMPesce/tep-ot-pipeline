@@ -13,7 +13,8 @@ All of it is documented inside a segmented OT reference architecture (Purdue lev
 and conduits).
 
 ## Status
-**P1 - Process and data** in progress: the process is documented, next is the dataset download.
+**P1 - Process and data** in progress: the process is documented and the dataset download is
+written, waiting for its checksums to be pinned.
 Step-by-step plan and progress: [ROADMAP.md](ROADMAP.md).
 
 ## How to run
@@ -23,10 +24,15 @@ Requires [uv](https://docs.astral.sh/uv/). uv installs the pinned Python version
 make setup   # create .venv from uv.lock, install pre-commit hook
 make lint    # ruff check + format check
 make test    # pytest
+make data    # download the dataset (about 0.9 GB) and verify it
 ```
 
-*End-to-end run instructions (data download, OPC UA server, historian, Grafana) will be added as the
-steps land.*
+Settings live in `.env`, created from [.env.example](.env.example) on the first `make data`.
+
+**Not available yet:** `make data` needs `config/dataset.lock.json`, which `make data-pin` creates.
+Pinning is waiting for Harvard Dataverse to come back online ([step 1.2](docs/notes/step1.2.md)).
+
+*Instructions for the OPC UA server, historian and Grafana will be added as the steps land.*
 
 ## Repository layout
 | Path | Purpose |
@@ -38,11 +44,11 @@ steps land.*
 | `scripts/` | data download and utilities |
 | `tests/` | pytest |
 | `data/` | downloaded datasets (git-ignored) |
-| `docs/` | architecture, decisions, step notes |
+| `docs/` | architecture, decisions, glossary, step notes |
 
 ## Docs
 [Architecture](docs/architecture.md) · [The process](docs/notes/step1.1.md) ·
-[Decisions](docs/DECISIONS.md) · [Step notes](docs/notes/README.md)
+[Decisions](docs/DECISIONS.md) · [Glossary](docs/GLOSSARY.md) · [Step notes](docs/notes/README.md)
 
 ## License
 MIT
