@@ -62,5 +62,5 @@ drafted by the tutor; rewrite them in your own words as you revise.
 | **DOI** | Permanent identifier of a publication or dataset. It survives web address changes. |
 | **Idempotent** | Running it twice has the same result as running it once. |
 | **Integrity** | The data has not changed since the fingerprint was taken. |
-| **Lock file** | Committed file recording the exact identity of what a project depends on. |
+| **MD5** | An old, fast checksum type of 32 hexadecimal characters. Fine for detecting changes, not for digital signatures. |
 | **Provenance** | Where data came from and what happened to it on the way. |

@@ -1,0 +1,18 @@
+{
+  "TEP_FaultFree_Training.RData": {
+    "doi": "doi:10.7910/DVN/6C3JR1/TMBUVJ",
+    "md5": null
+  },
+  "TEP_FaultFree_Testing.RData": {
+    "doi": "doi:10.7910/DVN/6C3JR1/Q4NOFD",
+    "md5": null
+  },
+  "TEP_Faulty_Training.RData": {
+    "doi": "doi:10.7910/DVN/6C3JR1/6QOWUU",
+    "md5": null
+  },
+  "TEP_Faulty_Testing.RData": {
+    "doi": "doi:10.7910/DVN/6C3JR1/IL0XP0",
+    "md5": null
+  }
+}

@@ -14,7 +14,7 @@ and conduits).
 
 ## Status
 **P1 - Process and data** in progress: the process is documented and the dataset download is
-written, waiting for its checksums to be pinned.
+written, waiting for the official checksums.
 Step-by-step plan and progress: [ROADMAP.md](ROADMAP.md).
 
 ## How to run
@@ -29,8 +29,8 @@ make data    # download the dataset (about 0.9 GB) and verify it
 
 Settings live in `.env`, created from [.env.example](.env.example) on the first `make data`.
 
-**Not available yet:** `make data` needs `config/dataset.lock.json`, which `make data-pin` creates.
-Pinning is waiting for Harvard Dataverse to come back online ([step 1.2](docs/notes/step1.2.md)).
+**Not available yet:** `make data` needs the MD5 checksums published by Harvard Dataverse, which is
+offline until about January 4, 2027 ([step 1.2](docs/notes/step1.2.md)).
 
 *Instructions for the OPC UA server, historian and Grafana will be added as the steps land.*
 

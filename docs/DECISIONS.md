@@ -79,7 +79,7 @@ new entry that references the old one.
 
 ### D-006 - Data integrity: a committed lock file, standard library only
 - **Date:** 2026-12-23
-- **Status:** proposed (drafted by the tutor)
+- **Status:** superseded by D-007
 - **Context:** the data is not in git, so something else must prove that every machine has the same files.
 - **Options considered:** no check; the publisher's MD5 looked up on every run; checksums in `.env`;
   SHA-256 in a committed lock file. For HTTP: `requests` or the standard library's `urllib`.
@@ -90,3 +90,18 @@ new entry that references the old one.
   plain GET requests do not justify a dependency.
 - **Trade-offs:** one manual step per new file. A cut download restarts from zero, because resuming
   would add code for a rare case. Pinning needs the publisher to be online.
+
+### D-007 - Simpler data check: published MD5 in a committed file
+- **Date:** 2026-12-27
+- **Status:** proposed (drafted by the tutor)
+- **Context:** the design in D-006 took 371 lines to fetch three files. Most of it automated copying
+  three checksums, which happens once.
+- **Options considered:** keep D-006; a committed file with the publisher's MD5, filled in by hand; no
+  script, only the `curl` and `md5` commands.
+- **Choice:** `config/dataset.json` holds the DOI and published MD5 of each file. One command,
+  `make data`, downloads and checks. Still standard library only.
+- **Why:** same protection against damaged, cut or swapped files with about half the lines. A copying
+  mistake is harmless: the check fails and nothing is accepted.
+- **Trade-offs:** MD5 instead of SHA-256. MD5 is broken for collisions (one author preparing two files
+  with the same checksum), but no practical way is known to forge a match for a file that already
+  exists, which is our risk. A reviewer may still ask, so be ready to explain it.

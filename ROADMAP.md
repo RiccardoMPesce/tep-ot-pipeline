@@ -92,8 +92,8 @@ section) you should confirm when you open them.
   2. How will you prove next month that you are using exactly the same files? (hint: hashes)
   3. Where in a real plant does "the data" come from? Who would you ask, and in what format?
 - **What I build:** `scripts/download_data.py` (download, checksum verify, idempotent: skip if already
-  present and valid); `make data` and `make data-pin` targets; settings in `.env`, SHA-256 in
-  `config/dataset.lock.json`. No runtime dependency: stdlib `urllib` is enough (D-006).
+  present and valid); `make data` target; settings in `.env`, DOI and MD5 of each file in
+  `config/dataset.json`. No runtime dependency: stdlib `urllib` is enough (D-007).
 - **Done when:** `rm -rf data/* && make data` restores the data and checksums pass; a test covers the
   checksum function (good file + corrupted file).
 - **Note:** `docs/notes/step1.2.md`. **DECISIONS:** dataset choice.

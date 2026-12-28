@@ -1,371 +1,203 @@
-"""Download the TEP dataset (Rieth et al., 2017) and prove it is the right one.
+"""Download the TEP dataset files and check that they are the right ones.
 
-Two commands:
+For each file listed in TEP_FILES:
 
-* ``fetch`` (default): download the files that are missing or damaged, and check each one
-  against the SHA-256 in the lock file.
-* ``pin``: run once, by a person. Checks the files against the checksums published by
-  Harvard Dataverse, then records their SHA-256 in the lock file, which is committed.
+1. Is it already in the data folder with the right checksum? Keep it.
+2. Otherwise download it under a temporary name, check it, then give it its real name.
 
-All settings come from environment variables; see ``.env.example``. The reasoning behind the
-design is in ``docs/notes/step1.2.md``.
+There are two inputs:
+
+* ``.env``: settings that may differ between machines (folder, timeout, which files).
+* ``config/dataset.json``: the identity of each file (its DOI and MD5 checksum). It is
+  committed to git because it must be the same on every machine.
+
+Run it with ``make data``. The reasoning is in ``docs/notes/step1.2.md``.
 """
 
-import argparse
-import hashlib
-import json
-import logging
-import os
-import shutil
-import sys
-from collections.abc import Mapping
-from dataclasses import asdict, dataclass
-from http.client import HTTPException
-from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+import hashlib  # computes the checksum
+import json  # reads config/dataset.json
+import logging  # reports progress with a severity level, unlike print
+import os  # gives access to the environment variables
+import shutil  # copies the download to disk in small pieces
+import sys  # returns the exit code, so that make knows if we failed
+from collections.abc import Mapping  # type hint: "any read-only dictionary"
+from dataclasses import dataclass  # a class that only holds data, without boilerplate
+from pathlib import Path  # file paths as objects
+from urllib.request import urlopen  # HTTP download from the standard library
 
+# This file is in <project>/scripts/, so the project root is two levels up. Paths are built from
+# it so that the script works from whatever folder it is started in.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-USER_AGENT = "python-dataset-downloader"
 
 logger = logging.getLogger(__name__)
 
 
 class DatasetError(Exception):
-    """A problem the user can act on: bad settings, failed download or failed check."""
+    """A problem the user can fix: bad setting, failed download or wrong checksum.
+
+    Having our own type lets ``main`` show these as one clear line, while a real bug in the
+    code still produces a full traceback.
+    """
 
 
+# frozen=True makes the settings read-only: nothing can change them halfway through a run.
 @dataclass(frozen=True)
 class Settings:
-    """Machine-specific settings read from the environment.
+    """The settings read from the environment.
 
     Attributes:
-        base_url: Root URL of the Dataverse server.
-        dataset_doi: DOI of the dataset, for example ``doi:10.7910/DVN/6C3JR1``.
-        dataset_version: Published version to use, so a later release cannot slip in.
+        base_url: Address of the Dataverse server.
         files: Names of the files to download.
         data_dir: Folder that receives the files.
-        lock_path: JSON file holding the pinned checksums.
-        timeout_s: Seconds without any network data before giving up.
+        identity_path: JSON file with the DOI and checksum of each file.
+        timeout_s: Seconds without network data before giving up.
     """
 
     base_url: str
-    dataset_doi: str
-    dataset_version: str
-    files: tuple[str, ...]
+    files: list[str]
     data_dir: Path
-    lock_path: Path
+    identity_path: Path
     timeout_s: float
 
 
-@dataclass(frozen=True)
-class LockedFile:
-    """The pinned identity of one file.
-
-    Attributes:
-        persistent_id: DOI of the file itself.
-        size_bytes: Exact size in bytes.
-        md5: Checksum published by Dataverse. Links our copy to the publisher.
-        sha256: Checksum we computed when pinning. This is what ``fetch`` enforces.
-    """
-
-    persistent_id: str
-    size_bytes: int
-    md5: str
-    sha256: str
-
-
 def load_settings(env: Mapping[str, str]) -> Settings:
-    """Build the settings from environment variables and reject bad values early.
+    """Read and check the settings before anything touches the network.
 
     Args:
-        env: Environment variables, normally ``os.environ``.
+        env: The environment variables. Passed in, not read here, so tests can use their own.
 
     Returns:
-        Validated settings. Relative paths are resolved from the project root.
+        The checked settings.
 
     Raises:
-        DatasetError: If a variable is missing, empty or invalid.
+        DatasetError: If a variable is missing or invalid.
     """
-
-    def require(name: str) -> str:
-        value = env.get(name, "").strip()
-        if not value:
-            raise DatasetError(f"{name} is not set. Add it to .env (see .env.example).")
-        return value
-
-    base_url = require("TEP_BASE_URL").rstrip("/")
-    if not base_url.startswith("https://"):
-        # Without HTTPS nothing proves which server published the checksums we pin.
-        raise DatasetError(f"TEP_BASE_URL must start with https://, got {base_url!r}.")
-
-    files = tuple(name.strip() for name in require("TEP_FILES").split(",") if name.strip())
-    if not files or any(Path(name).name != name for name in files):
-        raise DatasetError("TEP_FILES must be a comma-separated list of plain file names.")
-
-    raw_timeout = require("TEP_TIMEOUT_S")
     try:
-        timeout_s = float(raw_timeout)
-    except ValueError as error:
-        raise DatasetError(f"TEP_TIMEOUT_S must be a number, got {raw_timeout!r}.") from error
-    if not 0 < timeout_s < float("inf"):
-        raise DatasetError(f"TEP_TIMEOUT_S must be positive and finite, got {raw_timeout!r}.")
-
-    return Settings(
-        base_url=base_url,
-        dataset_doi=require("TEP_DATASET_DOI"),
-        dataset_version=require("TEP_DATASET_VERSION"),
-        files=files,
-        data_dir=PROJECT_ROOT / require("TEP_DATA_DIR"),
-        lock_path=PROJECT_ROOT / require("TEP_LOCK_FILE"),
-        timeout_s=timeout_s,
-    )
-
-
-def compute_checksum(path: Path, algorithm: str) -> str:
-    """Hash a file without loading it into memory.
-
-    Args:
-        path: File to hash.
-        algorithm: Name known to ``hashlib``, such as ``"sha256"`` or ``"md5"``.
-
-    Returns:
-        The checksum as lowercase hexadecimal text.
-    """
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, algorithm).hexdigest()
-
-
-def check_file(path: Path, size_bytes: int, algorithm: str, expected: str) -> None:
-    """Check that a file is exactly the expected one.
-
-    The size goes first because it is instant and catches the common case, a cut download.
-
-    Args:
-        path: File to check.
-        size_bytes: Expected size in bytes.
-        algorithm: Hash algorithm of ``expected``.
-        expected: Expected checksum in hexadecimal.
-
-    Raises:
-        DatasetError: If the size or the checksum differs.
-    """
-    actual_size_bytes = path.stat().st_size
-    if actual_size_bytes != size_bytes:
-        raise DatasetError(f"{path.name}: expected {size_bytes} bytes, got {actual_size_bytes}.")
-    actual = compute_checksum(path, algorithm)
-    if actual != expected.lower():
-        raise DatasetError(f"{path.name}: {algorithm} mismatch, expected {expected}, got {actual}.")
-
-
-def fetch_published_files(settings: Settings) -> dict[str, dict]:
-    """Ask Dataverse for the size, DOI and checksum of every file in the dataset.
-
-    Args:
-        settings: Server, dataset and version to query.
-
-    Returns:
-        Dataverse's own record for each file, by file name.
-
-    Raises:
-        DatasetError: If the server is unreachable or does not answer as expected.
-    """
-    query = urlencode({"persistentId": settings.dataset_doi})
-    version = settings.dataset_version
-    url = f"{settings.base_url}/api/datasets/:persistentId/versions/{version}/files?{query}"
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urlopen(request, timeout=settings.timeout_s) as response:
-            records = json.load(response)["data"]
-        return {record["dataFile"]["filename"]: record["dataFile"] for record in records}
-    except (OSError, HTTPException) as error:
-        raise DatasetError(f"Cannot read dataset details from {url}: {error}") from error
-    except (ValueError, KeyError, TypeError) as error:
-        # During an outage Dataverse redirects to an HTML status page.
-        raise DatasetError(f"Unexpected answer from {url}. The server may be down.") from error
-
-
-def download_checked(
-    settings: Settings,
-    name: str,
-    persistent_id: str,
-    size_bytes: int,
-    algorithm: str,
-    expected: str,
-) -> None:
-    """Download one file and give it its final name only once it passes the check.
-
-    The data goes to ``<name>.part`` first. If the download dies, no file with the final name
-    exists, so nothing downstream can read half a dataset by mistake.
-
-    Args:
-        settings: Server, target folder and timeout.
-        name: Final file name.
-        persistent_id: DOI of the file.
-        size_bytes: Expected size in bytes.
-        algorithm: Hash algorithm of ``expected``.
-        expected: Expected checksum in hexadecimal.
-
-    Raises:
-        DatasetError: If the download or the check fails.
-    """
-    query = urlencode({"persistentId": persistent_id})
-    url = f"{settings.base_url}/api/access/datafile/:persistentId?{query}"
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    part_path = settings.data_dir / f"{name}.part"
-
-    logger.info("%s: downloading %.0f MB", name, size_bytes / 1e6)
-    try:
-        with (
-            urlopen(request, timeout=settings.timeout_s) as response,
-            part_path.open("wb") as part_file,
-        ):
-            shutil.copyfileobj(response, part_file)
-    except (OSError, HTTPException) as error:
-        raise DatasetError(f"{name}: download failed: {error}") from error
-
-    check_file(part_path, size_bytes, algorithm, expected)
-    part_path.replace(settings.data_dir / name)
-
-
-def read_lock(settings: Settings) -> dict[str, LockedFile]:
-    """Read the pinned files.
-
-    Args:
-        settings: Lock file location, and the dataset it must belong to.
-
-    Returns:
-        Pinned files by name; empty if nothing has been pinned yet.
-
-    Raises:
-        DatasetError: If the lock file is damaged or belongs to another dataset or version.
-    """
-    if not settings.lock_path.exists():
-        return {}
-    try:
-        content = json.loads(settings.lock_path.read_text(encoding="utf-8"))
-        locked_dataset = (content["dataset_doi"], content["dataset_version"])
-        files = {name: LockedFile(**entry) for name, entry in content["files"].items()}
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
-        raise DatasetError(f"{settings.lock_path} is not a valid lock file: {error}") from error
-    if locked_dataset != (settings.dataset_doi, settings.dataset_version):
-        raise DatasetError(
-            f"{settings.lock_path} pins {locked_dataset}, but .env asks for "
-            f"{(settings.dataset_doi, settings.dataset_version)}."
+        settings = Settings(
+            base_url=env["TEP_BASE_URL"],
+            # "a, b" becomes ["a", "b"].
+            files=[name.strip() for name in env["TEP_FILES"].split(",")],
+            # Path / Path joins them. If the right side is absolute, it wins, so .env may also
+            # point to another disk.
+            data_dir=PROJECT_ROOT / env["TEP_DATA_DIR"],
+            identity_path=PROJECT_ROOT / env["TEP_IDENTITY_FILE"],
+            # Everything in .env is text, so numbers must be converted.
+            timeout_s=float(env["TEP_TIMEOUT_S"]),
         )
-    return files
+    except KeyError as error:
+        raise DatasetError(f"{error} is not set. Add it to .env (see .env.example).") from error
+    except ValueError as error:
+        raise DatasetError(f"TEP_TIMEOUT_S must be a number: {error}") from error
+
+    # HTTPS proves that we are talking to the real server and that nobody changed the data on
+    # the way.
+    if not settings.base_url.startswith("https://"):
+        raise DatasetError("TEP_BASE_URL must start with https://")
+    return settings
 
 
-def write_lock(settings: Settings, files: Mapping[str, LockedFile]) -> None:
-    """Write the lock file, sorted so that git diffs stay small.
+def compute_md5(path: Path) -> str:
+    """Compute the MD5 checksum of a file.
+
+    MD5 because it is the checksum Dataverse publishes, so the two can be compared directly.
 
     Args:
-        settings: Lock file location and dataset identity.
-        files: Pinned files by name.
+        path: File to read.
+
+    Returns:
+        The checksum as 32 hexadecimal characters.
     """
-    content = {
-        "dataset_doi": settings.dataset_doi,
-        "dataset_version": settings.dataset_version,
-        "files": {name: asdict(files[name]) for name in sorted(files)},
-    }
-    settings.lock_path.parent.mkdir(parents=True, exist_ok=True)
-    settings.lock_path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+    # "rb" reads raw bytes. file_digest reads in small pieces, so an 837 MB file does not have
+    # to fit in memory.
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "md5").hexdigest()
+
+
+def download(url: str, target: Path, expected_md5: str, timeout_s: float) -> None:
+    """Download one file; it appears under its real name only if the checksum is right.
+
+    Args:
+        url: Address to download from.
+        target: Final path of the file.
+        expected_md5: Checksum the file must have.
+        timeout_s: Seconds without network data before giving up.
+
+    Raises:
+        DatasetError: If the download fails or the checksum is wrong.
+    """
+    # Write to "<name>.part" first. If the connection drops, what is left on disk is clearly
+    # unfinished, and no later step can mistake it for the real file.
+    part = target.with_name(target.name + ".part")
+    try:
+        # Both the connection and the file are closed automatically, even after an error.
+        with urlopen(url, timeout=timeout_s) as response, part.open("wb") as file:
+            # Copies piece by piece, so the file never has to fit in memory.
+            shutil.copyfileobj(response, file)
+    except OSError as error:  # covers network errors, HTTP errors, timeouts and a full disk
+        raise DatasetError(f"{target.name}: download failed: {error}") from error
+
+    # Catches a cut download, a damaged file, and an error page saved as if it were data.
+    actual_md5 = compute_md5(part)
+    if actual_md5 != expected_md5:
+        raise DatasetError(f"{target.name}: expected MD5 {expected_md5}, got {actual_md5}")
+
+    # Renaming inside one folder is all or nothing: there is never half a file called `target`.
+    part.replace(target)
 
 
 def fetch(settings: Settings) -> None:
-    """Make the data folder match the lock file, downloading only what is needed.
+    """Make sure every requested file is in the data folder and correct.
 
-    Safe to run any number of times: valid files are kept, missing or damaged ones replaced.
+    Running it again is safe and cheap: files that are already correct are not downloaded.
 
     Args:
-        settings: Files wanted and where to put them.
+        settings: What to download and where to put it.
 
     Raises:
-        DatasetError: If a file is not pinned, or a download or check fails.
+        DatasetError: If a file has no known checksum, or cannot be downloaded correctly.
     """
-    locked = read_lock(settings)
-    unpinned = [name for name in settings.files if name not in locked]
-    if unpinned:
-        raise DatasetError(f"Not pinned yet: {', '.join(unpinned)}. Run `make data-pin` once.")
+    identities = json.loads(settings.identity_path.read_text(encoding="utf-8"))
 
+    # Check every file before downloading any, so that a missing checksum shows up now and not
+    # after a long download.
     for name in settings.files:
-        entry = locked[name]
-        path = settings.data_dir / name
-        if path.exists():
-            try:
-                check_file(path, entry.size_bytes, "sha256", entry.sha256)
-            except DatasetError as error:
-                logger.warning("%s Downloading it again.", error)
-            else:
-                logger.info("%s: already present and valid", name)
-                continue
-        download_checked(
-            settings, name, entry.persistent_id, entry.size_bytes, "sha256", entry.sha256
-        )
-        logger.info("%s: downloaded and verified", name)
+        if not identities.get(name, {}).get("md5"):
+            raise DatasetError(f"{name}: no MD5 in {settings.identity_path}. See step1.2.md.")
 
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    for name in settings.files:
+        target = settings.data_dir / name
+        md5 = identities[name]["md5"]
 
-def pin(settings: Settings) -> None:
-    """Record the identity of files that match the publisher's checksums.
+        # "The file exists" is not enough: it could be damaged, so its content is checked too.
+        if target.exists() and compute_md5(target) == md5:
+            logger.info("%s: already present and correct", name)
+            continue
 
-    Files already pinned are left alone: changing a pin must be a deliberate edit, never a
-    side effect of running this again.
-
-    Args:
-        settings: Files to pin and where the lock file lives.
-
-    Raises:
-        DatasetError: If a file is unknown to the publisher, or a download or check fails.
-    """
-    locked = read_lock(settings)
-    missing = [name for name in settings.files if name not in locked]
-    if not missing:
-        logger.info("All requested files are already pinned")
-        return
-
-    published = fetch_published_files(settings)
-    for name in missing:
-        if name not in published:
-            raise DatasetError(f"{name} is not in the dataset. Available: {sorted(published)}.")
-        try:
-            persistent_id = published[name]["persistentId"]
-            size_bytes = published[name]["filesize"]
-            md5 = published[name]["md5"]
-        except KeyError as error:
-            raise DatasetError(f"{name}: the publisher's record has no {error}.") from error
-
-        download_checked(settings, name, persistent_id, size_bytes, "md5", md5)
-        sha256 = compute_checksum(settings.data_dir / name, "sha256")
-        locked[name] = LockedFile(persistent_id, size_bytes, md5, sha256)
-        # Saved after each file, so a failure on the last one keeps the earlier work.
-        write_lock(settings, locked)
-        logger.info("%s: pinned, sha256 %s", name, sha256)
+        logger.info("%s: downloading", name)
+        # Address format defined by the Dataverse API for downloading a file by its DOI.
+        doi = identities[name]["doi"]
+        url = f"{settings.base_url}/api/access/datafile/:persistentId?persistentId={doi}"
+        download(url, target, md5, settings.timeout_s)
+        logger.info("%s: downloaded and correct", name)
 
 
 def main() -> int:
-    """Run the command line tool.
+    """Run the script.
 
     Returns:
-        Exit code: 0 on success, 1 on a problem the user must fix.
+        0 if everything is in place, 1 if not. Make stops when it receives a value other than 0.
     """
-    parser = argparse.ArgumentParser(description="Download and verify the TEP dataset.")
-    parser.add_argument("command", nargs="?", choices=("fetch", "pin"), default="fetch")
-    command = parser.parse_args().command
-
-    logging.basicConfig(format="%(levelname)s %(message)s", level=logging.INFO)
+    logging.basicConfig(format="%(levelname)s %(message)s", level=os.environ.get("LOG_LEVEL"))
     try:
-        logging.getLogger().setLevel(os.environ.get("LOG_LEVEL", "INFO").upper())
-        settings = load_settings(os.environ)
-        if command == "pin":
-            pin(settings)
-        else:
-            fetch(settings)
-    except (DatasetError, ValueError) as error:
+        fetch(load_settings(os.environ))
+    except DatasetError as error:
         logger.error("%s", error)
         return 1
     return 0
 
 
+# True when the file is run as a script, false when the tests import it. Without this check,
+# importing the file would start a download.
 if __name__ == "__main__":
     sys.exit(main())

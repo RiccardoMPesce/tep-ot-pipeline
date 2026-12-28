@@ -100,5 +100,4 @@ If the owner drifts (new features, platforms, agents, UIs), name it and bring th
 | `make lint` | ruff check + format check (no changes) |
 | `make format` | ruff autofix + format |
 | `make test` | pytest |
-| `make data` | download missing or damaged dataset files and verify them against the lock file |
-| `make data-pin` | run once per new file: verify against the publisher, record its SHA-256 |
+| `make data` | download missing or damaged dataset files and check them against `config/dataset.json` |
