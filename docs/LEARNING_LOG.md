@@ -1,0 +1,132 @@
+# Learning log
+
+What I learned at each step, including what I got wrong. Newest entry at the bottom.
+
+**How it works:** I answer the tutor's questions in the chat, from memory. The tutor corrects me there and
+updates this file. My answers stay as I gave them; corrections are shown separately.
+
+| Mark | Meaning |
+|---|---|
+| ✅ | Correct and ready for an interview |
+| 🟡 | Right idea, incomplete |
+| ❌ | Wrong, now corrected |
+| ⬜ | Not answered yet |
+
+## Overview
+
+| Step | Topic | Interview answer | Still to do |
+|---|---|---|---|
+| 0 | Repository setup | 🟡 | Mention committing the lock file and fixing the Python version |
+| 1.1 | What TEP is | 🟡 | Walk through the plant, naming every unit |
+| 1.2 | Dataset download | ✅ | Run a real download |
+
+---
+
+## Step 0 - Repository setup
+*16 December 2026*
+
+| | |
+|---|---|
+| **Built** | Folders, uv with Python 3.12, ruff, pytest, pre-commit, Makefile, roadmap, project rules |
+| **Who** | Written by the LLM. Reviewed and committed by me. |
+| **Checked by** | `make setup`, `make lint`, `make test` |
+
+**What I learned**
+- 🟡 `uv.lock` fixes the versions, and `uv sync` installs exactly those.
+- ✅ `make lint` finds problems; `make format` fixes them.
+- ⬜ I did not say why CI runs `lint` and not `format`: CI must check the code, never change it.
+- ⬜ I did not say why `data/` is not in git: the files are large, licences may forbid copies, and a script
+  with checksums identifies them just as well.
+
+### Interview: how do you make a Python project reproducible on another machine?
+
+> **My answer:** I will set up an environment with the required dependencies with `uv` and lock them with
+> `uv lock`. I will then run `uv sync` on any machine to install the exact same dependencies, thus ensuring
+> that the project is reproducible and behaves consistently across different machines.
+
+🟡 **Correct, with two gaps.** The lock file only helps if it is **committed to git**. And the packages are
+only one part: the Python version and the data must be fixed too.
+
+> **Stronger version:** I commit the lock file, so `uv sync --locked` installs the exact same packages
+> everywhere. I also fix the Python version, and I check the data against committed checksums. That covers the
+> three things that usually differ between machines: packages, interpreter and data.
+
+---
+
+## Step 1.1 - What TEP is
+*16 to 23 December 2026*
+
+| | |
+|---|---|
+| **Built** | [Step note](notes/step1.1.md), [process diagram](img/tep_process.svg), 10 key measurements |
+| **Who** | Paper summary by me. Diagram, takeaways and tag selection by the LLM, at my request. |
+| **Checked by** | The authors' simulator code and the averages of a normal run |
+
+**What I learned**
+- ✅ The recycle sends unreacted feed back to the reactor, which saves raw material.
+- ✅ B enters but never reacts, so it accumulates and raises the pressure. At steady state, B out equals B in.
+- ✅ A measured variable is an outcome. A manipulated variable is one I can move.
+- ✅ The dataset has 52 columns, not 53, because XMV 12 is missing.
+
+**What I got wrong**
+
+| I said | In fact |
+|---|---|
+| ❌ Analysers sample at fixed intervals to be accurate | They are slow because each analysis takes minutes. Faults in composition are therefore seen late. |
+| ❌ The purge protects product quality | It removes inerts. The G/H ratio is set mainly by the D/E feeds, and the stripper removes leftover reactants. |
+| 🟡 Warmer cooling water raises the reactor temperature | Only briefly. The controller opens the cooling valve, so the lasting sign is XMV 10. |
+
+### Interview: walk me through the plant. Why is there a purge?
+
+> **My answer:** Because we need to get rid of inerts which builds up and accumulates in the loop, affecting
+> the process efficiency and safety as the pressure would rise.
+
+🟡 **The purge part is right.** The walk-through is missing: the question has two halves, and no unit was named.
+Efficiency suffers because the inert dilutes the reactants. Safety suffers because high reactor pressure shuts
+the plant down.
+
+> **Stronger version:** Gases A, D and E enter the **reactor** and form two liquid products, G and H. The
+> **condenser** cools the outlet, and the **separator** splits gas from liquid. The liquid goes to the
+> **stripper**, where feed 4, mostly A and C, removes leftover reactants, and G and H leave as product. The gas
+> goes back to the reactor through the **compressor**, because only part of the feed reacts in each pass.
+> Inert B is trapped in that loop, so a small **purge** lets it out. The price is some lost reactant.
+
+⬜ **To close this step:** tell this in my own words, looking only at the diagram.
+
+---
+
+## Step 1.2 - Choose and download the dataset
+*23 to 27 December 2026*
+
+| | |
+|---|---|
+| **Built** | [Download script](../scripts/download_data.py), its tests, [step note](notes/step1.2.md) |
+| **Who** | Dataset chosen by me. Script and tests by the LLM, at my request. |
+| **Checked by** | 13 tests against a fake server. **The real download has never run:** Harvard Dataverse is offline. |
+
+**What I learned**
+- ✅ A checksum does not prove authenticity.
+- 🟡 After an interrupted download, fetch only what is missing. The script does this per file, not inside a file.
+- ✅ Automate what repeats, not what happens once. The first version had 371 lines, the second 203.
+
+**What I got wrong**
+
+| I said | In fact |
+|---|---|
+| 🟡 Rieth 2017 is better because it has more data | What helps is more *independent runs*: they show how much a result varies |
+| ⬜ I did not know how to reduce the authenticity risk | Take the checksum from the official source over HTTPS, never from my own copy |
+| ❌ My first script called `main()` above its definition | Python runs from top to bottom, so the name did not exist yet |
+
+### Interview: what does a checksum prove, and what does it not prove?
+
+> **My answer:** A checksum proves integrity of the data, meaning the data has not changes from what is
+> expected. It does not prove authenticity as someone can alter checksum and the data together. To ensure
+> authenticity, checksum has to be provided by a trusted source.
+
+✅ **Correct, and well structured.** The point about changing file and checksum *together* is the key one.
+One thing to add if they ask for more: a **digital signature** is stronger, because an attacker cannot
+produce it without the author's private key.
+
+---
+
+<!-- new entries below: copy the structure of a step above -->

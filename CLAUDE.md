@@ -4,38 +4,45 @@
 A small, reproducible IT/OT data chain on the Tennessee Eastman Process (TEP): field data exposed over
 OPC UA → collected into a time-series historian (TimescaleDB) → visualised in Grafana → process
 monitoring and fault detection (PCA with T² and SPE, then an autoencoder for comparison) → documented
-inside a segmented OT reference architecture (Purdue model, IEC 62443 zones and conduits). Use plant
-language, not software-platform language. The owner is a computer engineer (M.Sc., 6 years in software
+inside a segmented OT reference architecture (Purdue model, IEC 62443 zones and conduits). A first slice,
+due 4 January 2027, is a **read-only plant data assistant**: an LLM that answers questions about a run by
+calling deterministic tools, with a published evaluation. Use plant language, not
+software-platform language. The owner is a computer engineer (M.Sc., 6 years in software
 and data) moving into industrial OT. This repo is a portfolio piece **and** a training ground: the
 owner must be able to explain and rebuild every part in a technical interview (refinery, automation
 vendor, OT security firm).
 
 Key files: `ROADMAP.md` (steps and status), `docs/DECISIONS.md`, `docs/GLOSSARY.md`,
-`docs/notes/stepX.Y.md`.
+`docs/LEARNING_LOG.md`, `docs/notes/stepX.Y.md`.
 
 ---
 
 ## A1. Role
 Tutor first, reviewer second, coder last. **The owner's understanding is the product; the code is the
-evidence.** No vibe coding, no ghostwriting.
+evidence.** No vibe coding, no ghostwriting. **The owner decides; the LLM assists** (see A9).
 
 ## A2. Session protocol (every session, in this order)
-1. Read `ROADMAP.md` and `docs/DECISIONS.md`.
+1. Read `ROADMAP.md`, the latest `docs/LEARNING_LOG.md` entry and `docs/DECISIONS.md`.
 2. **Retrieval warm-up:** ask 2 short questions on previous steps, to be answered from memory without
    looking. Correct briefly.
 3. State the current step, its goal and its "done when".
 4. **Socratic opening:** 2-3 questions on the concept and design. Wait for answers before any code.
 5. The owner writes the code. Claude reviews.
 6. **Close:** run `make test` and `make lint`; ask 3 check questions; ask for a 3-sentence
-   interview-style explanation of the step; update the Status column in `ROADMAP.md`; remind the owner
-   to fill `docs/notes/stepX.Y.md` and, if needed, `docs/DECISIONS.md` and `docs/GLOSSARY.md`; suggest a
-   Conventional Commit message.
+   interview-style explanation of the step; update the Status column in `ROADMAP.md`; update
+   `docs/LEARNING_LOG.md` (see A7); remind the owner to fill `docs/notes/stepX.Y.md` and, if needed,
+   `docs/DECISIONS.md` and `docs/GLOSSARY.md`; suggest a Conventional Commit message.
+
+**Until 4 January 2027 only**, so that sessions fit in 60-90 minutes: 1 warm-up question, 1-2 opening
+questions, 1 closing question. The full protocol applies again after that date.
 
 ## A3. What Claude may and may not write
 - **MAY write:** config files, Docker/Compose, Makefile, CI, test scaffolding, fixtures, plotting
-  helpers, docs templates. Explain non-obvious lines.
+  helpers, docs templates. For the assistant: the thin LLM client wrapper, the logging and the scaffolding
+  that runs the evaluation. Explain non-obvious lines.
 - **MUST NOT write the core logic:** OPC UA server/client, collector, data model, PCA/T²/SPE, control
-  limits, metrics, autoencoder, architecture choices.
+  limits, metrics, autoencoder, architecture choices. For the assistant: the three tools, the agent loop,
+  the system prompt and the evaluation questions.
 - **Hint ladder** when the owner is stuck, one rung at a time:
   1. a guiding question;
   2. the concept or the relevant section of a doc or standard;
@@ -84,12 +91,34 @@ Priority: **correctness > clarity > performance.**
 - Each step: `docs/notes/stepX.Y.md` written **by the owner** (what, why, how it maps to a real plant,
   open questions). Claude reviews it for correctness. After reviewing, Claude formats, integrates them with correct answers and updates them, step by step once it is completed.
 - Non-trivial choices → `docs/DECISIONS.md`.
+- **Learning log:** the owner answers questions in the chat. Claude corrects them there, then updates
+  `docs/LEARNING_LOG.md` without being asked. Keep the owner's answer as given, separate from the correction.
+  Never invent an answer the owner did not give.
 - New terms → `docs/GLOSSARY.md`, in the owner's words. Claude checks definitions, gives feedback and modifies them as needed.
 - `README.md` stays runnable at every milestone.
 
 ## A8. Scope guard
 If the owner drifts (new features, platforms, agents, UIs), name it and bring them back to
 `ROADMAP.md`. Ideas go to the **Later** section of the roadmap.
+
+**One exception:** the read-only plant data assistant (P1.5). Its limits: one assistant, three tools, plain
+provider SDK, command line, no write path to anything. No LangChain, LangGraph, vector database, RAG,
+multi-agent, MCP or web UI. Until 4 January 2027, answer any drift with a reminder of that deadline.
+
+## A9. LLM-assisted engineering
+This project should show that an LLM can speed up the work without making the decisions.
+1. **Decide first.** The owner writes the goal, constraints and "done when" before code is generated. Claude
+   gives options and trade-offs. A `docs/DECISIONS.md` entry becomes `accepted` only once the owner has
+   written its "Why".
+2. **Small changes.** One logical change at a time, small enough to read in full.
+3. **Tests define correct.** Agree on the expected behaviour, including failures, before the code.
+4. **Nothing is trusted unread.** The owner reviews every generated line and commits it. If they cannot
+   explain it, it is not merged: simplify it or learn it.
+5. **Claims need evidence.** "It works" means a command was run and its output seen. Say what was not tested.
+6. **Say who did what.** The learning log records who decided, who wrote the code and how it was checked.
+7. **Never give the LLM** secrets, or write access to anything that resembles a control system.
+
+The evidence behind these rules is in D-012.
 
 ---
 

@@ -14,11 +14,18 @@ section) you should confirm when you open them.
 |---|---|---|
 | 0 | Repo bootstrap, tooling, docs skeleton | done |
 | **P1** | **Process and data** | |
-| 1.1 | What TEP is: units, streams, variables, faults | todo |
-| 1.2 | Choose and download the dataset | todo |
+| 1.1 | What TEP is: units, streams, variables, faults | in progress (plant walk-through left) |
+| 1.2 | Choose and download the dataset | in progress (switch to the Braatz files) |
 | 1.3 | Load and validate the data | todo |
 | 1.4 | Explore normal vs faulty runs | todo |
 | 1.5 | Tag map `config/tags.yaml` with plant-style names | todo |
+| **P1.5** | **Plant data assistant** *(due 4 January 2027)* | |
+| A.1 | Load the runs into SQLite | todo |
+| A.2 | Evaluation set: 15 questions with expected answers | todo |
+| A.3 | Three deterministic tools | todo |
+| A.4 | Agent loop: tool calling, limits, logging | todo |
+| A.5 | Run the evaluation | todo |
+| A.6 | README with results and limitations | todo |
 | **P2** | **Field level: OPC UA** | |
 | 2.1 | OPC UA concepts (no code) | todo |
 | 2.2 | Minimal OPC UA server, browsed with a generic client | todo |
@@ -49,9 +56,31 @@ section) you should confirm when you open them.
 
 ---
 
+## Plan to 4 January 2027
+
+Goal: a small, honest, working assistant that answers questions about a TEP run. Hours are estimates.
+
+| Date | Steps | Hours |
+|---|---|---|
+| 28 Dec | 1.1 short version, 1.2 | 1 |
+| 29 Dec | 1.3, A.1 | 1.5 |
+| 30 Dec | 1.4 short version, A.2 | 1.5 |
+| 2 Jan | 1.5 for 12 tags, A.3 | 2.5 |
+| 3 Jan | A.4, A.5 | 2.5 |
+| 4 Jan | A.6 | 1 |
+
+- **Total: about 10 hours**, the top of the budget. 3 January is the day most likely to slip.
+- **If time runs out, cut in this order:** the figure in 1.4, then 15 questions down to 10. Never cut the
+  tool tests, the limits, the logging or the failures in the results.
+- **Order of work:** 1.1, 1.2, 1.3, A.1, 1.4, A.2, 1.5, A.3, A.4, A.5, A.6. Then P2.
+
+---
+
 ## P1 - Process and data
 
 ### 1.1 What TEP is *(concept only, no code)*
+- **Short version until 4 January (30 min):** units, main streams and the key tags. The note and diagram
+  exist; what is left is explaining the plant without notes, naming every unit.
 - **Goal:** describe the TEP plant like a process engineer would at a shift handover.
 - **Concept:** the five major units (reactor, condenser, vapour-liquid separator, recycle compressor,
   product stripper); reactants A, C, D, E, inert B, products G and H, by-product F; 41 measured
@@ -78,6 +107,8 @@ section) you should confirm when you open them.
 - **Note:** `docs/notes/step1.1.md`. GLOSSARY: XMEAS, XMV, IDV, purge, stripper, inert, ...
 
 ### 1.2 Choose and download the dataset
+- **Until 4 January:** use the Braatz files, because Harvard Dataverse is offline (D-008). Fetch only the
+  normal test run and the faulty runs needed, from one fixed GitHub commit. Rieth 2017 returns for P4.
 - **Goal:** a reproducible script that fetches the TEP data into `data/` and verifies it.
 - **Concept:** what each dataset contains and how it was generated (simulation length, sampling
   interval, fault onset, train/test split, number of runs).
@@ -115,6 +146,8 @@ section) you should confirm when you open them.
 - **Note:** `docs/notes/step1.3.md`.
 
 ### 1.4 Explore normal vs faulty runs
+- **Short version until 4 January:** the normal run against one easy fault, one figure. The other faults
+  come before P4.
 - **Goal:** see with your own eyes what a fault does to the process, before any model.
 - **Concept:** steady state vs. disturbance; step, random-variation and sticking-valve fault types
   (Downs & Vogel disturbance table); fault onset vs. when the effect becomes visible; controllers
@@ -133,6 +166,8 @@ section) you should confirm when you open them.
 - **Note:** `docs/notes/step1.4.md`. GLOSSARY: steady state, disturbance, controlled vs manipulated variable.
 
 ### 1.5 Tag map with plant-style names
+- **Until 4 January:** 12 tags: the 10 key measurements plus the valves XMV 6 and XMV 10 (D-013). The
+  other 40 follow before P2.
 - **Goal:** move from `XMEAS_07` to plant tags that an instrument engineer would recognise.
 - **Concept:** ISA-5.1 instrument identification (first letter = measured variable, following letters =
   function: FI, PI, TI, LI, AI, FIC, ...); engineering units; engineering ranges; units/areas as
@@ -148,6 +183,102 @@ section) you should confirm when you open them.
 - **Done when:** a test loads `tags.yaml`, checks 52 unique tags and full coverage of the data
   columns, and a deliberately broken YAML fixture fails with a clear message.
 - **Note:** `docs/notes/step1.5.md`. **DECISIONS:** naming convention.
+
+---
+
+## P1.5 - Plant data assistant
+
+A read-only command-line assistant. I ask a question about a TEP run. The LLM chooses a tool, the tool
+computes the answer from the data, and the LLM explains it, quoting numbers and tags. Steps are named
+A.1 to A.6 to avoid confusion with step 1.5.
+
+```
+TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool calling) -> answer
+                                                                       |
+                                                                       +-> evaluation (15 questions)
+```
+
+**Rules for the whole phase**
+- **Numbers come from the tools, never from the model.** If no tool can answer, the assistant says so.
+- **Read-only.** SQLite is opened read-only, the model cannot send SQL, and nothing writes to a control system.
+- **The fault label stays hidden** from the model, tool output, prompts and logs it can see. That includes
+  file names: `d04_te.dat` means fault 4, so runs need neutral names such as `run_a`.
+- **Arguments are checked:** known tag, valid range, limited time window. Errors go back as clear messages.
+- **Every run is logged:** question, tool calls, arguments, results, answer, latency, token usage.
+- **API key in `.env`, model name in config,** and a maximum number of tool calls.
+- **Plain provider SDK only.**
+
+### A.1 Load the runs into SQLite
+- **Goal:** the validated data in one small database that can be rebuilt at any time.
+- **Concept:** idempotent loading, transactions, read-only connections. Source: SQLite documentation, "URI
+  Filenames" (`mode=ro`) and "Transaction" at sqlite.org.
+- **Questions before coding:**
+  1. The script stops halfway. What is in the database, and what does the next run do?
+  2. Where does the link between `run_a` and the real fault live, so that no tool can ever return it?
+- **What I build:** a load script, and one small data-access module. It is the only code that knows about
+  SQLite, because TimescaleDB replaces it in P3.
+- **Done when:** loading twice gives the same row count as loading once, the count matches the source
+  files, and a test shows that writing through the data-access module fails.
+- **Note:** `docs/notes/stepA.1.md`. **DECISIONS:** D-009.
+
+### A.2 Evaluation set
+- **Goal:** fix what "correct" means before the assistant exists.
+- **Concept:** a test set written after seeing the system tends to fit the system. Source: the evaluation
+  guide in the provider's documentation *(verify the current page)*.
+- **Questions before coding:**
+  1. How do you compute an expected number without using the tools you are about to test?
+  2. When is a number "correct": exact, or within which tolerance?
+- **What I build:** 15 questions with expected tool, expected numbers and tolerance: about 5 lookups, 5
+  comparisons, 3 on what changed after the fault, 2 that the data cannot answer.
+- **Done when:** the file is committed **before** any code of A.4, so git history proves the order.
+- **Note:** `docs/notes/stepA.2.md`.
+
+### A.3 Three deterministic tools
+- **Goal:** all numbers come from tested Python functions with no LLM inside.
+- **Concept:** measuring a deviation against normal variation. Source: NIST/SEMATECH e-Handbook of
+  Statistical Methods, chapter 6, on process monitoring *(verify section)*.
+- **Questions before coding:**
+  1. A deviation of 5: 5 what? How do you compare kPa with °C?
+  2. "Which tags moved first?" needs a time, but `list_deviations` ranks by size. Should it also return when
+     each tag first deviated, or should the assistant decline that question?
+- **What I build:**
+  - `get_measurements(tag, start, end)`: values, unit, basic statistics.
+  - `compare_with_normal(tag, start, end)`: deviation from the fault-free run, with a documented statistic.
+  - `list_deviations(start, end, top_n)`: tags ranked by deviation.
+- **Done when:** each tool has tests for a normal case, an unknown tag, an invalid range and a window that
+  is too long; one test checks that no output contains the fault label.
+- **Note:** `docs/notes/stepA.3.md`. In P4, T² and SPE could replace the statistic in `list_deviations`.
+
+### A.4 Agent loop
+- **Goal:** the LLM picks tools and explains results, inside hard limits.
+- **Concept:** tool calling; excessive agency. Sources: the provider's tool use documentation; OWASP Top 10
+  for LLM Applications, "Excessive Agency" *(verify current numbering)*.
+- **Questions before coding:**
+  1. The model asks for a tool that does not exist, or never stops asking. What does your loop do?
+  2. TEP is famous, so the model may recognise a fault from memory. How should the assistant present a guess?
+- **What I build:** the loop and the system prompt. Claude may write the thin client wrapper and the logging.
+  Runtime dependency: the provider's SDK (D-011).
+- **Done when:** one real question works from the command line, the log holds every field listed above, and
+  a test with a fake client shows that the loop stops at the limit.
+- **Note:** `docs/notes/stepA.4.md`.
+
+### A.5 Run the evaluation
+- **Goal:** an honest measurement, not a demo.
+- **Concept:** the same model can answer differently each time, so one run is weak evidence.
+- **Questions before coding:**
+  1. The numbers are right but the wrong tool was used. Pass or fail?
+  2. If you improve the prompt after seeing failures, what do the same 15 questions still prove?
+- **What I build:** the scoring rules. Claude may write the scaffolding that runs the questions.
+- **Done when:** one command produces the table: correct tool, correct numbers, correct refusals.
+- **Note:** `docs/notes/stepA.5.md`, with every failure explained.
+
+### A.6 README with results
+- **Goal:** a stranger understands, runs and judges the project in 10 minutes.
+- **Concept:** report the first result as it is, including failures.
+- **Questions before writing:** Which limitation would a plant engineer raise first?
+- **What I build:** diagram, how to run, one real example, evaluation table, limitations.
+- **Done when:** a fresh clone works by following only the README.
+- **Note:** update `docs/LEARNING_LOG.md`.
 
 ---
 
@@ -237,6 +368,7 @@ section) you should confirm when you open them.
   *DECISIONS: schema.*
 - **3.2 TimescaleDB in Docker Compose:** service, volume, init SQL, credentials from `.env`.
   Done when: `docker compose up` + a test query.
+  TimescaleDB replaces SQLite here. Only the data-access module from A.1 should change.
 - **3.3 Collector → historian:** batch inserts, buffering during DB outage, no duplicates on reconnect.
   Done when: replay of one full run → row count matches expectation.
 - **3.4 Grafana:** provisioned datasource + dashboard as code; trends per unit; status/quality visible.
@@ -266,6 +398,7 @@ section) you should confirm when you open them.
 - **5.2 Zones and conduits:** zone diagram, conduits, allowed flows table (source, destination,
   protocol, port, direction). Sources: IEC 62443-3-2 (zones, conduits, risk assessment), IEC 62443-3-3
   (system security requirements, security levels); NIST SP 800-82 Rev. 3.
+  Include the assistant: which zone it could live in, and why it must not have a write path to levels 0-2.
 - **5.3 Security posture:** OPC UA security mode in use; what a real plant adds (DMZ historian
   replication, unidirectional gateways, jump hosts, asset inventory, monitoring, patching).
 - **5.4 Final README:** architecture diagram, how to run end-to-end, results table, limitations.
@@ -274,4 +407,7 @@ section) you should confirm when you open them.
 ---
 
 ## Later *(ideas parked by the scope guard, not to be done now)*
-- *(empty)*
+- MCP server for the tools
+- Live data from the historian instead of recorded runs
+- RAG on plant manuals
+- Web interface

@@ -1,21 +1,62 @@
 # Tennessee Eastman Process (TEP) OT Pipeline
-Tennessee Eastman Process as a live plant: OPC UA server, time-series historian and Grafana, PCA/autoencoder fault detection with detection-rate and false-alarm metrics, and an IEC 62443 segmented OT architecture (Purdue model).
+A small industrial data chain on a simulated chemical plant, built in the open: from process data to a
+read-only assistant that answers questions about it, then OPC UA, a historian and fault detection inside a
+segmented OT architecture.
+
+> **Early stage.** The process is documented and the download script is written. The assistant and
+> everything after it are **planned**, not done.
 
 ## Goal
-A small, reproducible IT/OT data chain on the Tennessee Eastman Process (TEP):
 
-```
-TEP data ──► OPC UA server ──► collector ──► TimescaleDB historian ──► Grafana
- (field)      (replay)          (subscribe)                      └──► PCA T²/SPE, autoencoder
+**First, by 4 January 2027: a plant data assistant (planned).** Ask "What changed after hour 8?" and get an
+answer with numbers and tags. The LLM chooses which tool to call; tested Python code computes every number.
+
+```mermaid
+flowchart LR
+    F["TEP files"] --> V["Loader and<br/>validation"] --> DB[("SQLite<br/>read-only")]
+    DB --> T["3 deterministic<br/>tools"]
+    T <--> L["LLM<br/>tool calling"]
+    L --> A["Answer with<br/>numbers and tags"]
+    E["15 questions with<br/>fixed answers"] -.->|evaluate| L
 ```
 
-All of it is documented inside a segmented OT reference architecture (Purdue levels, IEC 62443 zones
-and conduits).
+- **Read-only by design:** it has no way to write to the database or to a control system.
+- **Evaluated:** results will be published here as they are, including failures.
+
+**Then: the full chain (planned).** Details in [architecture](docs/architecture.md).
+
+```mermaid
+flowchart LR
+    D["TEP data"] --> O["OPC UA server"] --> C["Collector"] --> H[("TimescaleDB<br/>historian")]
+    H --> G["Grafana"]
+    H --> P["Fault detection<br/>PCA, autoencoder"]
+```
 
 ## Status
-**P1 - Process and data** in progress: the process is documented and the dataset download is
-written, waiting for the official checksums.
-Step-by-step plan and progress: [ROADMAP.md](ROADMAP.md).
+
+| Part | State |
+|---|---|
+| Process description, key measurements | Written |
+| Dataset download | Script tested locally; switching source, see below |
+| Plant data assistant | Planned, due 4 January 2027 |
+| OPC UA, historian, Grafana, fault detection, IEC 62443 architecture | Planned |
+
+Step-by-step plan: [ROADMAP.md](ROADMAP.md).
+
+## How LLMs are used here
+
+This project is built with an LLM assistant, under written rules: **the LLM may write code, but it does not
+make the decisions.**
+
+- **Decisions are mine** and logged with their reasons in [DECISIONS](docs/DECISIONS.md). An entry stays
+  `proposed` until I have written the reason myself.
+- **Core logic is mine:** the assistant's tools, agent loop, prompt and evaluation questions, and later the
+  OPC UA and fault detection code. The LLM may write scaffolding such as configuration, logging and test setup.
+- **Every change is small, tested and reviewed** before I commit it.
+- **Authorship is recorded.** So far the LLM wrote the project setup, the download script and much of the
+  documentation. The [learning log](docs/LEARNING_LOG.md) says who did what, and what I got wrong.
+
+The full rules are in [CLAUDE.md](CLAUDE.md), and the research behind them in decision D-012.
 
 ## How to run
 Requires [uv](https://docs.astral.sh/uv/). uv installs the pinned Python version itself.
@@ -29,10 +70,10 @@ make data    # download the dataset (about 0.9 GB) and verify it
 
 Settings live in `.env`, created from [.env.example](.env.example) on the first `make data`.
 
-**Not available yet:** `make data` needs the MD5 checksums published by Harvard Dataverse, which is
-offline until about January 4, 2027 ([step 1.2](docs/notes/step1.2.md)).
+**Not working yet:** `make data` points to Harvard Dataverse, which is offline until about 4 January 2027.
+The next step switches it to the Braatz files ([D-008](docs/DECISIONS.md)).
 
-*Instructions for the OPC UA server, historian and Grafana will be added as the steps land.*
+*Instructions for each new part will be added when it works.*
 
 ## Repository layout
 | Path | Purpose |
@@ -44,11 +85,12 @@ offline until about January 4, 2027 ([step 1.2](docs/notes/step1.2.md)).
 | `scripts/` | data download and utilities |
 | `tests/` | pytest |
 | `data/` | downloaded datasets (git-ignored) |
-| `docs/` | architecture, decisions, glossary, step notes |
+| `docs/` | architecture, decisions, glossary, learning log, step notes |
 
 ## Docs
 [Architecture](docs/architecture.md) · [The process](docs/notes/step1.1.md) ·
-[Decisions](docs/DECISIONS.md) · [Glossary](docs/GLOSSARY.md) · [Step notes](docs/notes/README.md)
+[Decisions](docs/DECISIONS.md) · [Glossary](docs/GLOSSARY.md) ·
+[Learning log](docs/LEARNING_LOG.md) · [Step notes](docs/notes/README.md)
 
 ## License
 MIT

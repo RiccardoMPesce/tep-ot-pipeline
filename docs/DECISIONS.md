@@ -105,3 +105,75 @@ new entry that references the old one.
 - **Trade-offs:** MD5 instead of SHA-256. MD5 is broken for collisions (one author preparing two files
   with the same checksum), but no practical way is known to forge a match for a file that already
   exists, which is our risk. A reviewer may still ask, so be ready to explain it.
+
+> From D-008 on, **"Why" is left for me to write**, with a question to guide me.
+
+### D-008 - Braatz files for the first slice
+- **Date:** 2026-12-28
+- **Status:** proposed
+- **Context:** Harvard Dataverse, the source of Rieth 2017 (D-005), is offline until about 4 January 2027,
+  which is the deadline of the assistant.
+- **Options considered:** wait; an unofficial copy of Rieth 2017; the Braatz files from a GitHub mirror.
+- **Choice:** Braatz files from a fixed commit of the mirror, for the assistant only. D-005 still holds for P4.
+- **Why:** *to write. Guiding question: what does the assistant need from the data that differs from what P4 needs?*
+- **Trade-offs:** one run per fault, so no statement about variability. We compute the checksums ourselves,
+  so they prove the files have not changed, not that the mirror is genuine.
+
+### D-009 - SQLite first, TimescaleDB later
+- **Date:** 2026-12-28
+- **Status:** proposed
+- **Context:** the assistant needs stored data before the historian of P3 exists.
+- **Options considered:** read the files directly; SQLite; TimescaleDB now.
+- **Choice:** SQLite, behind one small data-access module. TimescaleDB replaces it in P3.
+- **Why:** *to write. Guiding question: what would TimescaleDB give you for a few thousand rows, and what would it cost this week?*
+- **Trade-offs:** some work is done twice. Time-series features are missing until P3.
+
+### D-010 - One read-only assistant in scope
+- **Date:** 2026-12-28
+- **Status:** proposed
+- **Context:** the scope guard excluded agents. I want to show process data and a properly evaluated LLM agent.
+- **Options considered:** no agent; one read-only assistant; an assistant that can also act on the plant.
+- **Choice:** one read-only assistant with three deterministic tools and a published evaluation.
+- **Why:** *to write. Guiding question: what is the worst thing a wrong answer can cause if the assistant can only read? And if it could write?*
+- **Trade-offs:** OPC UA, the historian and PCA start later.
+
+### D-011 - Plain provider SDK, no agent framework
+- **Date:** 2026-12-28
+- **Status:** proposed. Provider: Anthropic, the tutor's suggestion; to confirm.
+- **Context:** the assistant needs tool calling, limits and logging.
+- **Options considered:** LangChain or LangGraph; the plain SDK of one provider.
+- **Choice:** plain SDK, model name in config.
+- **Why:** *to write. Guiding question: with three tools and one loop, what would a framework do for you, and what would it hide?*
+- **Trade-offs:** we write the loop ourselves, and changing provider means changing the client wrapper.
+
+### D-012 - LLM-assisted, with the owner deciding
+- **Date:** 2026-12-28
+- **Status:** proposed
+- **Context:** an LLM writes part of this code. The project must show control over it, and I must learn from it.
+- **Options considered:** no LLM; delegate freely; LLM as assistant under written rules.
+- **Choice:** the rules in `CLAUDE.md` A3 and A9.
+- **Why:** *to write. Guiding question: which decision in this project would you not want an LLM to take, and why?*
+- **Evidence:**
+  - **Learning:** in a randomised experiment, developers learning a new library with AI scored lower on
+    understanding, with no significant gain in speed on average. Those who stayed mentally engaged kept
+    their learning. Shen & Tamkin, 2026, [arXiv:2601.20245](https://arxiv.org/abs/2601.20245).
+  - **Security:** participants with an AI assistant wrote less secure code and were more confident in it.
+    Perry et al., CCS 2023, [arXiv:2211.03622](https://arxiv.org/abs/2211.03622).
+  - **Self-assessment:** experienced developers believed AI made them 20 % faster, but were 19 % slower. Becker
+    et al., 2025, [arXiv:2507.09089](https://arxiv.org/abs/2507.09089). The authors'
+    [2026 update](https://metr.org/blog/2026-02-24-uplift-update/) calls that estimate outdated for newer tools,
+    so we use it only as a reason to measure and not to trust impressions.
+  - **Practice:** DORA describes AI as an amplifier of existing strengths and weaknesses, and lists working in
+    small batches among the [capabilities](https://dora.dev/ai/capabilities-model/) that help.
+- **Trade-offs:** slower than delegating everything.
+
+### D-013 - Add two valves to the key tags
+- **Date:** 2026-12-28
+- **Status:** proposed (extends D-004)
+- **Context:** the 10 key tags are all measurements. Controllers push fault symptoms into the valves.
+- **Options considered:** keep 10; add XMV 6 and XMV 10; use all 52 at once.
+- **Choice:** 12 tags for the assistant, adding XMV 6 (purge valve) and XMV 10 (reactor cooling water).
+- **Why:** *to write. Guiding question: with warmer cooling water, which of the 52 variables moves, and what would the assistant say without it?*
+- **Evidence:** in the Braatz run with IDV 4, the mean of XMV 10 after hour 8 is about 7 standard deviations
+  from normal. The other 51 variables stay within about 0.3.
+- **Trade-offs:** two more tags to map. Faults that show elsewhere are still missed, such as IDV 6 in XMEAS 1.
