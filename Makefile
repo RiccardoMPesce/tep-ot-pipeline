@@ -24,5 +24,7 @@ test:
 	cp .env.example .env
 
 # Download the dataset files that are missing or damaged, and check them against config/dataset.json.
+# The shell reads .env here because `uv run --env-file` keeps variables that already exist, so a terminal
+# opened before .env changed would silently use the old values. `set -a` passes them on to Python.
 data: .env
-	uv run --env-file .env python scripts/download_data.py
+	set -a; . ./.env; set +a; uv run python scripts/download_data.py

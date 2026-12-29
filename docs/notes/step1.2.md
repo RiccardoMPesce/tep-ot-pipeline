@@ -136,8 +136,10 @@ All of them come with Python, so there is nothing to install, update or audit.
 | `dataclasses` | The `Settings` class | The same class with more code |
 | `collections.abc` | Type hint for "read-only dictionary" | Tests could still run, but the hint would be less accurate |
 
-**Where is `.env` read?** Not in Python. `uv run --env-file .env` in the Makefile loads it into the
-environment first. That is why there is no `python-dotenv` dependency.
+**Where is `.env` read?** Not in Python. The Makefile loads it into the environment first, so there is
+no `python-dotenv` dependency. The values in `.env` always win over variables already set in the terminal.
+We first used `uv run --env-file`, which does the opposite: VS Code had copied an old `.env` into an open
+terminal, and `make data` kept asking for the Harvard files after `.env` had changed.
 
 ## Design choices and trade-offs
 
