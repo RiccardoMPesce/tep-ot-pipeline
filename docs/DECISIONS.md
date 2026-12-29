@@ -115,6 +115,7 @@ new entry that references the old one.
   which is the deadline of the assistant.
 - **Options considered:** wait; an unofficial copy of Rieth 2017; the Braatz files from a GitHub mirror.
 - **Choice:** Braatz files from a fixed commit of the mirror, for the assistant only. D-005 still holds for P4.
+  Runs, chosen by me on 29 December 2026: normal, IDV 4 (hidden by a controller) and IDV 6 (large upset).
 - **Why:** *to write. Guiding question: what does the assistant need from the data that differs from what P4 needs?*
 - **Trade-offs:** one run per fault, so no statement about variability. We compute the checksums ourselves,
   so they prove the files have not changed, not that the mirror is genuine.
@@ -137,14 +138,15 @@ new entry that references the old one.
 - **Why:** *to write. Guiding question: what is the worst thing a wrong answer can cause if the assistant can only read? And if it could write?*
 - **Trade-offs:** OPC UA, the historian and PCA start later.
 
-### D-011 - Plain provider SDK, no agent framework
+### D-011 - Plain provider SDKs, provider chosen in config
 - **Date:** 2026-12-28
-- **Status:** proposed. Provider: Anthropic, the tutor's suggestion; to confirm.
+- **Status:** proposed. Provider choice confirmed by me on 28 December 2026; the "Why" is still to write.
 - **Context:** the assistant needs tool calling, limits and logging.
-- **Options considered:** LangChain or LangGraph; the plain SDK of one provider.
-- **Choice:** plain SDK, model name in config.
+- **Options considered:** LangChain or LangGraph; the plain SDK of one provider; plain SDKs behind one small interface.
+- **Choice:** plain SDKs. Provider and model name in config: Anthropic by default, OpenAI or Gemini selectable.
 - **Why:** *to write. Guiding question: with three tools and one loop, what would a framework do for you, and what would it hide?*
-- **Trade-offs:** we write the loop ourselves, and changing provider means changing the client wrapper.
+- **Trade-offs:** we write the loop ourselves, plus one adapter per provider, because each has its own tool-calling format.
+  Evaluation results are valid only for the provider and model they were run with.
 
 ### D-012 - LLM-assisted, with the owner deciding
 - **Date:** 2026-12-28

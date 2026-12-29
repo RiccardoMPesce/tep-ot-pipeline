@@ -17,8 +17,8 @@ updates this file. My answers stay as I gave them; corrections are shown separat
 | Step | Topic | Interview answer | Still to do |
 |---|---|---|---|
 | 0 | Repository setup | 🟡 | Mention committing the lock file and fixing the Python version |
-| 1.1 | What TEP is | 🟡 | Walk through the plant, naming every unit |
-| 1.2 | Dataset download | ✅ | Run a real download |
+| 1.1 | What TEP is | 🟡 | Step closed. Practise the full walk-through out loud, saying what each unit does |
+| 1.2 | Dataset download | ✅ | Write the spec for the Braatz files, then run a real download |
 
 ---
 
@@ -54,12 +54,12 @@ only one part: the Python version and the data must be fixed too.
 ---
 
 ## Step 1.1 - What TEP is
-*16 to 23 December 2026*
+*16 to 29 December 2026*
 
 | | |
 |---|---|
 | **Built** | [Step note](notes/step1.1.md), [process diagram](img/tep_process.svg), 10 key measurements |
-| **Who** | Paper summary by me. Diagram, takeaways and tag selection by the LLM, at my request. |
+| **Who** | Studied by me with an LLM, which helped summarise the paper and drew the diagram. It made learning faster; the answers below are mine and show what I understood. |
 | **Checked by** | The authors' simulator code and the averages of a normal run |
 
 **What I learned**
@@ -91,7 +91,28 @@ the plant down.
 > goes back to the reactor through the **compressor**, because only part of the feed reacts in each pass.
 > Inert B is trapped in that loop, so a small **purge** lets it out. The price is some lost reactant.
 
-⬜ **To close this step:** tell this in my own words, looking only at the diagram.
+### Second attempt: name the units in order
+*28 December 2026*
+
+> **My answer:** Reactor -> Condenser -> Separator -> Stripper -> Recycle Compressor
+
+🟡 **All five units named, and the first four are in the right order.** The compressor is not after the stripper.
+The path splits at the **separator**:
+
+| From the separator | Goes to |
+|---|---|
+| Liquid | Stripper, then out as product (G and H) |
+| Gas | Compressor, then back to the reactor. The purge leaves from this gas. |
+
+### Why does the recycle gas need a compressor?
+*29 December 2026*
+
+> **My answer:** We need a compressor to make gas have enough pressure to get back into the reactor.
+
+✅ **Correct.** The missing detail is why the pressure is too low: gas loses pressure as it flows from the reactor
+through the condenser to the separator, and it only flows from high to low pressure. In the normal run the
+reactor is at about 2706 kPa and the separator at about 2634 kPa (gauge), so the compressor must make up at least
+that 70 kPa.
 
 ---
 
@@ -126,6 +147,22 @@ the plant down.
 ✅ **Correct, and well structured.** The point about changing file and checksum *together* is the key one.
 One thing to add if they ask for more: a **digital signature** is stronger, because an attacker cannot
 produce it without the author's private key.
+
+### Decision: which faulty runs should the assistant use?
+*29 December 2026*
+
+> **My answer:** I would use both [IDV 4 and IDV 6] as they enable more different tags moving.
+
+🟡 **Right choice, but the reason needs correcting.** IDV 6 alone already moves many of our tags, and the one tag
+that IDV 4 moves, XMV 10, also moves in IDV 6. So IDV 4 adds no new tag. It adds a **different kind of fault**:
+
+| Run | What it tests |
+|---|---|
+| IDV 6, loss of feed A | Can the assistant summarise a large upset across many tags? |
+| IDV 4, warmer cooling water | Can it notice a fault that the controller hides, where only the valve moves? |
+
+> **Stronger version:** I use both because they fail in different ways. One is large and obvious. In the other the
+> temperature looks normal because the controller compensates, and only the valve shows the problem.
 
 ---
 

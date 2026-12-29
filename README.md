@@ -50,11 +50,12 @@ make the decisions.**
 
 - **Decisions are mine** and logged with their reasons in [DECISIONS](docs/DECISIONS.md). An entry stays
   `proposed` until I have written the reason myself.
-- **Core logic is mine:** the assistant's tools, agent loop, prompt and evaluation questions, and later the
-  OPC UA and fault detection code. The LLM may write scaffolding such as configuration, logging and test setup.
-- **Every change is small, tested and reviewed** before I commit it.
+- **I specify, the LLM codes:** I write what each part must do, its limits and what counts as correct. The LLM
+  writes the code and tests to that specification.
+- **I review, refine and commit.** Changes are small and tested, and I must be able to explain them. Once
+  committed, the code is my responsibility.
 - **Authorship is recorded.** So far the LLM wrote the project setup, the download script and much of the
-  documentation. The [learning log](docs/LEARNING_LOG.md) says who did what, and what I got wrong.
+  documentation, and helped me learn the process faster. The [learning log](docs/LEARNING_LOG.md) says who did what, and what I got wrong.
 
 The full rules are in [CLAUDE.md](CLAUDE.md), and the research behind them in decision D-012.
 

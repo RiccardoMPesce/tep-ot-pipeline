@@ -3,6 +3,7 @@
 Small steps of 30-90 min. Each step has: **Goal / Concept (with primary source) / Questions before
 coding / What I build / Done when / Note to write.**
 Status values: `todo` · `in progress` · `done` · `skipped`. *(opt)* = optional, *(reorder)* = can move.
+"What I build" means: I write the spec and review, Claude writes the code (`CLAUDE.md` A3).
 P1-P2 are detailed. P3-P5 are coarse and get refined when we reach them.
 
 Sources marked *verify* are ones the tutor is confident exist but whose exact details (link, page,
@@ -14,8 +15,8 @@ section) you should confirm when you open them.
 |---|---|---|
 | 0 | Repo bootstrap, tooling, docs skeleton | done |
 | **P1** | **Process and data** | |
-| 1.1 | What TEP is: units, streams, variables, faults | in progress (plant walk-through left) |
-| 1.2 | Choose and download the dataset | in progress (switch to the Braatz files) |
+| 1.1 | What TEP is: units, streams, variables, faults | done |
+| 1.2 | Choose and download the dataset | in progress (spec for the Braatz files) |
 | 1.3 | Load and validate the data | todo |
 | 1.4 | Explore normal vs faulty runs | todo |
 | 1.5 | Tag map `config/tags.yaml` with plant-style names | todo |
@@ -70,7 +71,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 | 4 Jan | A.6 | 1 |
 
 - **Total: about 10 hours**, the top of the budget. 3 January is the day most likely to slip.
-- **If time runs out, cut in this order:** the figure in 1.4, then 15 questions down to 10. Never cut the
+- **If time runs out, cut in this order:** the OpenAI and Gemini adapters (they move after 4 January), the figure in 1.4, then 15 questions down to 10. Never cut the
   tool tests, the limits, the logging or the failures in the results.
 - **Order of work:** 1.1, 1.2, 1.3, A.1, 1.4, A.2, 1.5, A.3, A.4, A.5, A.6. Then P2.
 
@@ -107,8 +108,8 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 - **Note:** `docs/notes/step1.1.md`. GLOSSARY: XMEAS, XMV, IDV, purge, stripper, inert, ...
 
 ### 1.2 Choose and download the dataset
-- **Until 4 January:** use the Braatz files, because Harvard Dataverse is offline (D-008). Fetch only the
-  normal test run and the faulty runs needed, from one fixed GitHub commit. Rieth 2017 returns for P4.
+- **Until 4 January:** use the Braatz files, because Harvard Dataverse is offline (D-008). Fetch only
+  `d00_te.dat` (normal), `d04_te.dat` (IDV 4) and `d06_te.dat` (IDV 6), from one fixed GitHub commit. Rieth 2017 returns for P4.
 - **Goal:** a reproducible script that fetches the TEP data into `data/` and verifies it.
 - **Concept:** what each dataset contains and how it was generated (simulation length, sampling
   interval, fault onset, train/test split, number of runs).
@@ -205,8 +206,8 @@ TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool ca
   file names: `d04_te.dat` means fault 4, so runs need neutral names such as `run_a`.
 - **Arguments are checked:** known tag, valid range, limited time window. Errors go back as clear messages.
 - **Every run is logged:** question, tool calls, arguments, results, answer, latency, token usage.
-- **API key in `.env`, model name in config,** and a maximum number of tool calls.
-- **Plain provider SDK only.**
+- **API keys in `.env`, provider and model name in config,** and a maximum number of tool calls.
+- **Plain provider SDKs only:** Anthropic by default, OpenAI and Gemini selectable (D-011).
 
 ### A.1 Load the runs into SQLite
 - **Goal:** the validated data in one small database that can be rebuilt at any time.
@@ -256,10 +257,12 @@ TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool ca
 - **Questions before coding:**
   1. The model asks for a tool that does not exist, or never stops asking. What does your loop do?
   2. TEP is famous, so the model may recognise a fault from memory. How should the assistant present a guess?
-- **What I build:** the loop and the system prompt. Claude may write the thin client wrapper and the logging.
-  Runtime dependency: the provider's SDK (D-011).
+- **What I specify:** the loop's limits, its behaviour on errors, and what the system prompt must enforce.
+- **What gets built:** the loop, the logging, and one small client interface with an adapter per provider.
+  Anthropic first and working end to end, then OpenAI and Gemini. Runtime dependencies: their SDKs (D-011).
 - **Done when:** one real question works from the command line, the log holds every field listed above, and
-  a test with a fake client shows that the loop stops at the limit.
+  a test with a fake client shows that the loop stops at the limit. An unknown provider or a missing key gives
+  a clear error. An adapter never run against the real service is listed as untested.
 - **Note:** `docs/notes/stepA.4.md`.
 
 ### A.5 Run the evaluation
@@ -268,7 +271,7 @@ TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool ca
 - **Questions before coding:**
   1. The numbers are right but the wrong tool was used. Pass or fail?
   2. If you improve the prompt after seeing failures, what do the same 15 questions still prove?
-- **What I build:** the scoring rules. Claude may write the scaffolding that runs the questions.
+- **What I specify:** the scoring rules. Claude writes the code that runs the questions.
 - **Done when:** one command produces the table: correct tool, correct numbers, correct refusals.
 - **Note:** `docs/notes/stepA.5.md`, with every failure explained.
 

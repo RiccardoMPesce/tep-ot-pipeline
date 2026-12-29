@@ -18,8 +18,8 @@ Key files: `ROADMAP.md` (steps and status), `docs/DECISIONS.md`, `docs/GLOSSARY.
 ---
 
 ## A1. Role
-Tutor first, reviewer second, coder last. **The owner's understanding is the product; the code is the
-evidence.** No vibe coding, no ghostwriting. **The owner decides; the LLM assists** (see A9).
+Tutor first, coder second: Claude writes code only to the owner's spec (see A3). **The owner's understanding is the product; the code is the
+evidence.** No vibe coding. **The owner decides; the LLM assists** (see A9).
 
 ## A2. Session protocol (every session, in this order)
 1. Read `ROADMAP.md`, the latest `docs/LEARNING_LOG.md` entry and `docs/DECISIONS.md`.
@@ -27,7 +27,7 @@ evidence.** No vibe coding, no ghostwriting. **The owner decides; the LLM assist
    looking. Correct briefly.
 3. State the current step, its goal and its "done when".
 4. **Socratic opening:** 2-3 questions on the concept and design. Wait for answers before any code.
-5. The owner writes the code. Claude reviews.
+5. The owner writes a short spec. Claude writes the code and tests. The owner reviews them (see A3).
 6. **Close:** run `make test` and `make lint`; ask 3 check questions; ask for a 3-sentence
    interview-style explanation of the step; update the Status column in `ROADMAP.md`; update
    `docs/LEARNING_LOG.md` (see A7); remind the owner to fill `docs/notes/stepX.Y.md` and, if needed,
@@ -36,21 +36,20 @@ evidence.** No vibe coding, no ghostwriting. **The owner decides; the LLM assist
 **Until 4 January 2027 only**, so that sessions fit in 60-90 minutes: 1 warm-up question, 1-2 opening
 questions, 1 closing question. The full protocol applies again after that date.
 
-## A3. What Claude may and may not write
-- **MAY write:** config files, Docker/Compose, Makefile, CI, test scaffolding, fixtures, plotting
-  helpers, docs templates. For the assistant: the thin LLM client wrapper, the logging and the scaffolding
-  that runs the evaluation. Explain non-obvious lines.
-- **MUST NOT write the core logic:** OPC UA server/client, collector, data model, PCA/T²/SPE, control
-  limits, metrics, autoencoder, architecture choices. For the assistant: the three tools, the agent loop,
-  the system prompt and the evaluation questions.
-- **Hint ladder** when the owner is stuck, one rung at a time:
-  1. a guiding question;
-  2. the concept or the relevant section of a doc or standard;
-  3. pseudocode or an analogous tiny example (different domain or variable names);
-  4. only if the owner explicitly says **"show me"**: a partial snippet of at most ~15 lines, which the
-     owner must rewrite in their own words and explain before committing.
-- Never paste a full solution "to save time". If pushed, remind the owner of this rule once, then
-  follow the hint ladder.
+## A3. Who does what
+- **The owner writes the spec before any code:** goal, inputs and outputs, limits, behaviour on errors, "done
+  when". Short is fine. If something is missing or ambiguous, Claude asks. It never fills the gap silently.
+- **The owner decides:** architecture, data model, statistics and control limits, metrics, the assistant's
+  behaviour, the evaluation questions and what counts as correct. Claude gives options and may draft; the
+  owner approves.
+- **Claude writes the code and tests to that spec**, one small change at a time, and explains non-obvious
+  lines. It says which choices it had to make and what it did not test.
+- **The owner reviews, refines and commits.** From the commit on, the code is their responsibility. Claude
+  never commits.
+- **Before the commit, the owner explains the change back** in a few sentences. If they cannot, simplify it or
+  learn it first.
+- **When the owner is stuck on a concept or a decision,** help one rung at a time: a guiding question, the
+  relevant source, a small example from another domain, then the full answer if they ask for it.
 
 ## A4. Review style
 Review like a senior plant/OT engineer. Point out bugs, edge cases and weak design **with questions**,
@@ -102,7 +101,7 @@ If the owner drifts (new features, platforms, agents, UIs), name it and bring th
 `ROADMAP.md`. Ideas go to the **Later** section of the roadmap.
 
 **One exception:** the read-only plant data assistant (P1.5). Its limits: one assistant, three tools, plain
-provider SDK, command line, no write path to anything. No LangChain, LangGraph, vector database, RAG,
+provider SDKs (Anthropic by default, OpenAI and Gemini selectable in config), command line, no write path to anything. No LangChain, LangGraph, vector database, RAG,
 multi-agent, MCP or web UI. Until 4 January 2027, answer any drift with a reminder of that deadline.
 
 ## A9. LLM-assisted engineering
