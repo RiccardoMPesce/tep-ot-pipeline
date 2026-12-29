@@ -8,7 +8,7 @@ For each file listed in TEP_FILES:
 There are two inputs:
 
 * ``.env``: settings that may differ between machines (folder, timeout, which files).
-* ``config/dataset.json``: the identity of each file (its DOI and MD5 checksum). It is
+* ``config/dataset.json``: the identity of each file (its web address and MD5 checksum). It is
   committed to git because it must be the same on every machine.
 
 Run it with ``make data``. The reasoning is in ``docs/notes/step1.2.md``.
@@ -29,6 +29,9 @@ from urllib.request import urlopen  # HTTP download from the standard library
 # it so that the script works from whatever folder it is started in.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
+# HTTPS proves that we are talking to the real server and that nobody changed the data on the way.
+REQUIRED_SCHEME = "https://"
+
 logger = logging.getLogger(__name__)
 
 
@@ -46,14 +49,12 @@ class Settings:
     """The settings read from the environment.
 
     Attributes:
-        base_url: Address of the Dataverse server.
         files: Names of the files to download.
         data_dir: Folder that receives the files.
-        identity_path: JSON file with the DOI and checksum of each file.
+        identity_path: JSON file with the web address and checksum of each file.
         timeout_s: Seconds without network data before giving up.
     """
 
-    base_url: str
     files: list[str]
     data_dir: Path
     identity_path: Path
@@ -73,8 +74,7 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         DatasetError: If a variable is missing or invalid.
     """
     try:
-        settings = Settings(
-            base_url=env["TEP_BASE_URL"],
+        return Settings(
             # "a, b" becomes ["a", "b"].
             files=[name.strip() for name in env["TEP_FILES"].split(",")],
             # Path / Path joins them. If the right side is absolute, it wins, so .env may also
@@ -89,17 +89,12 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     except ValueError as error:
         raise DatasetError(f"TEP_TIMEOUT_S must be a number: {error}") from error
 
-    # HTTPS proves that we are talking to the real server and that nobody changed the data on
-    # the way.
-    if not settings.base_url.startswith("https://"):
-        raise DatasetError("TEP_BASE_URL must start with https://")
-    return settings
-
 
 def compute_md5(path: Path) -> str:
     """Compute the MD5 checksum of a file.
 
-    MD5 because it is the checksum Dataverse publishes, so the two can be compared directly.
+    MD5 because it is the checksum Harvard Dataverse publishes. The Braatz mirror publishes none, so
+    for those files we compare with the value we computed when we first downloaded them.
 
     Args:
         path: File to read.
@@ -154,15 +149,18 @@ def fetch(settings: Settings) -> None:
         settings: What to download and where to put it.
 
     Raises:
-        DatasetError: If a file has no known checksum, or cannot be downloaded correctly.
+        DatasetError: If a file has no known checksum or no https address, or cannot be
+            downloaded correctly.
     """
     identities = json.loads(settings.identity_path.read_text(encoding="utf-8"))
 
-    # Check every file before downloading any, so that a missing checksum shows up now and not
-    # after a long download.
+    # Check every file before downloading any, so that a mistake in the JSON file shows up now and
+    # not after a long download.
     for name in settings.files:
         if not identities.get(name, {}).get("md5"):
             raise DatasetError(f"{name}: no MD5 in {settings.identity_path}. See step1.2.md.")
+        if not identities[name].get("url", "").startswith(REQUIRED_SCHEME):
+            raise DatasetError(f"{name}: its url must start with {REQUIRED_SCHEME}")
 
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     for name in settings.files:
@@ -175,10 +173,7 @@ def fetch(settings: Settings) -> None:
             continue
 
         logger.info("%s: downloading", name)
-        # Address format defined by the Dataverse API for downloading a file by its DOI.
-        doi = identities[name]["doi"]
-        url = f"{settings.base_url}/api/access/datafile/:persistentId?persistentId={doi}"
-        download(url, target, md5, settings.timeout_s)
+        download(identities[name]["url"], target, md5, settings.timeout_s)
         logger.info("%s: downloaded and correct", name)
 
 

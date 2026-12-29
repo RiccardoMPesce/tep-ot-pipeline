@@ -18,7 +18,7 @@ updates this file. My answers stay as I gave them; corrections are shown separat
 |---|---|---|---|
 | 0 | Repository setup | 🟡 | Mention committing the lock file and fixing the Python version |
 | 1.1 | What TEP is | 🟡 | Step closed. Practise the full walk-through out loud, saying what each unit does |
-| 1.2 | Dataset download | ✅ | Write the spec for the Braatz files, then run a real download |
+| 1.2 | Dataset download | ✅ | Step closed. Remember the two damaged-file cases |
 
 ---
 
@@ -117,13 +117,13 @@ that 70 kPa.
 ---
 
 ## Step 1.2 - Choose and download the dataset
-*23 to 27 December 2026*
+*23 to 29 December 2026*
 
 | | |
 |---|---|
 | **Built** | [Download script](../scripts/download_data.py), its tests, [step note](notes/step1.2.md) |
-| **Who** | Dataset chosen by me. Script and tests by the LLM, at my request. |
-| **Checked by** | 13 tests against a fake server. **The real download has never run:** Harvard Dataverse is offline. |
+| **Who** | Datasets, runs, checksum method and error behaviour decided by me. Script and tests by the LLM, to my spec. |
+| **Checked by** | 13 tests against a fake server, and real downloads of the Braatz files: empty folder, second run, one damaged file. The Harvard files are still untested. |
 
 **What I learned**
 - ✅ A checksum does not prove authenticity.
@@ -163,6 +163,42 @@ that IDV 4 moves, XMV 10, also moves in IDV 6. So IDV 4 adds no new tag. It adds
 
 > **Stronger version:** I use both because they fail in different ways. One is large and obvious. In the other the
 > temperature looks normal because the controller compensates, and only the valve shows the problem.
+
+### Decision: why is one run per fault enough for the assistant, but not for P4?
+*29 December 2026*
+
+> **My answer:** One run might not be enough for learning algos.
+
+🟡 **Right direction, but training is not the main problem.** PCA learns only from **normal** data; the faulty runs
+are used to test it. The problem is **measuring**: one run gives one detection delay, and I cannot tell whether it
+is typical or lucky. The first half of the question is still open.
+
+> **Stronger version:** The assistant describes one run, so one run is enough: its answers can be checked against
+> that file. In P4 I make a general claim, such as "this fault is detected in 15 minutes", and that needs many
+> independent runs to show how much the result varies.
+
+**Second attempt**
+
+> **My answer:** For the assistant it is enough because its answer can be checked against the file itself, for
+> measuring it is not enough as it gives you one detection delay which cannot tell whether or not it is typical
+
+✅ **Correct and complete.** This is now the reason recorded in [D-008](DECISIONS.md).
+
+### Explain back: what happens in `make data` when one file is damaged?
+*29 December 2026*
+
+> **My answer:** make will start the download and if one downloaded file part is damaged it throws and exception
+> and stops.
+
+🟡 **Right for a damaged download.** Three things are missing: how the damage is found, what is left on disk, and
+the other case, where the file was already there.
+
+| Damaged file | What the script does |
+|---|---|
+| Already in `data/` | Its MD5 is wrong, so only that file is downloaded again. The good ones are kept. |
+| Just downloaded | Its MD5 is wrong, so the script stops with an error. The file keeps the name `.part`, so no later step can use it by mistake. |
+
+`.part` does not mean a piece of the file: it is the temporary name of the whole file until its MD5 is checked.
 
 ---
 

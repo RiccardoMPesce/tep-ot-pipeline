@@ -3,18 +3,30 @@
 `make data` downloads the TEP dataset and proves it is the right one. This note is for refreshing
 before an interview: read the short version first, then the reasoning.
 
-**Status:** code and tests are done. The official checksums are missing, because Harvard Dataverse is
-offline until about January 4, 2027. See [What is left](#what-is-left).
+**Status:** `make data` works with the Braatz files, used by the plant data assistant. The Harvard files
+(Rieth 2017), needed for P4, wait for their checksums: see [What is left](#what-is-left).
 
 ## The short version
 
-1. **Dataset:** Rieth et al. 2017, because 500 runs per fault show how much a result varies.
-2. **The right data, everywhere:** the checksum published by Harvard is committed to git, and every downloaded file must match it.
+1. **Two datasets, two purposes:** three Braatz runs for the assistant now; Rieth 2017, with 500 runs per fault, for fault detection in P4.
+2. **The right data, everywhere:** each file's address and checksum are committed to git, and every downloaded file must match.
 3. **Safe to interrupt:** a file gets its real name only after it passes the check.
 4. **Safe to repeat:** files that are already correct are not downloaded again.
 5. **Settings** are in `.env`. **File identities** are in git. They are different kinds of information.
 
-## The dataset
+## The files used now: Braatz
+
+| File | Run | What happens after hour 8 |
+|---|---|---|
+| `d00_te.dat` | Normal | Nothing |
+| `d04_te.dat` | IDV 4 | Cooling water arrives warmer. The controller hides it: of our 12 tags only XMV 10, the cooling valve, moves |
+| `d06_te.dat` | IDV 6 | Feed A is lost. Many tags move, including reactor pressure |
+
+- Each file has 960 rows (48 h, one every 3 minutes) and 52 columns, and is about 0.8 MB. There is no header and no timestamp.
+- **Source:** a [GitHub mirror](https://github.com/camaramm/tennessee-eastman-profBraatz/tree/0643318858ce7c87292bd59820b459e12a13d009), because the original site is gone. The address contains one fixed commit, so later changes to the mirror do not affect us.
+- **The file name reveals the fault.** The assistant must never see it, so step A.1 gives the runs neutral names.
+
+## The dataset for P4: Rieth 2017
 
 | File | Content | Runs | Samples per run | Size |
 |---|---|---|---|---|
@@ -27,7 +39,7 @@ offline until about January 4, 2027. See [What is left](#what-is-left).
 - The fault starts after 1 h in the training runs and after 8 h in the test runs. Everything before that is normal operation, even in a "faulty" file.
 - Public domain. DOI: [10.7910/DVN/6C3JR1](https://doi.org/10.7910/DVN/6C3JR1).
 
-## Why Rieth and not Braatz
+## Why Rieth and not Braatz for P4
 
 "More data is better" is not the full reason. **More independent runs** is.
 
@@ -56,10 +68,16 @@ These are two separate questions:
 | Question | Name | What answers it |
 |---|---|---|
 | Is it the same file as last time? | Integrity | The checksum committed in `config/dataset.json` |
-| Is it the file the authors published? | Authenticity | That checksum was copied from the official page, over HTTPS |
+| Is it the file the authors published? | Authenticity | Harvard: that checksum is copied from the official page, over HTTPS. Braatz: **not proven**, see below |
 
 **A checksum alone proves only integrity.** If you compute it yourself from a file that was already
-wrong, you will faithfully verify the wrong file forever. What matters is where the checksum comes from:
+wrong, you will faithfully verify the wrong file forever.
+
+**That is our position with the Braatz files.** The mirror publishes no checksums, so we computed them
+ourselves on 29 December 2026. The files match the ones stored in that GitHub commit, which proves the
+download was right, not that the mirror copied the originals faithfully. We accept this for a demonstration.
+
+**For the Harvard files we can do better.** What matters is where the checksum comes from:
 
 1. The official archive, found through the DOI, not a mirror.
 2. Over HTTPS, so the answer really comes from that server. The script refuses `http://`.
@@ -94,7 +112,7 @@ flowchart TD
 | Part | What it does | Why it is separate |
 |---|---|---|
 | `DatasetError` | Marks problems the user can fix | They show as one line; real bugs keep their full traceback |
-| `Settings` | Holds the five settings, read-only | Functions receive one object instead of reading `.env` themselves |
+| `Settings` | Holds the four settings, read-only | Functions receive one object instead of reading `.env` themselves |
 | `load_settings` | Turns text from `.env` into checked values | Fails in the first second, not after a long download |
 | `compute_md5` | Fingerprint of a file | Used twice: on files already present and on new downloads |
 | `download` | One file: download, check, rename | The only part that touches the network |
@@ -153,17 +171,20 @@ justify resuming. Neither has happened.
 | Variable | Meaning |
 |---|---|
 | `LOG_LEVEL` | How much the script reports |
-| `TEP_BASE_URL` | Dataverse server, `https` only |
 | `TEP_FILES` | Files to download, separated by commas |
 | `TEP_DATA_DIR` | Where they go |
-| `TEP_IDENTITY_FILE` | Where the DOIs and checksums are |
+| `TEP_IDENTITY_FILE` | Where the web addresses and checksums are |
 | `TEP_TIMEOUT_S` | Seconds without network data before giving up |
 
 ## How it is tested
 
-The [tests](../../tests/test_download_data.py) start a small fake Dataverse on this computer. They cover
+The [tests](../../tests/test_download_data.py) start a small fake server on this computer. They cover
 an empty folder, a second run, a damaged file, a cut download, an outage page, a server error, a missing
-checksum and bad settings. The download from the real server is **not tested yet**.
+checksum, a plain `http` address and bad settings.
+
+On 29 December 2026 `make data` was also run for real: from an empty folder, a second time (nothing
+downloaded) and after damaging one file (only that file downloaded again). **Not tested:** the Harvard
+download, which the script refuses until the checksums are filled in.
 
 ## In a real plant
 
@@ -173,11 +194,11 @@ checksum and bad settings. The download from the real server is **not tested yet
 
 ## Interview questions
 
-**Why this dataset?**
-It has 500 independent runs per fault, so I can say how much my detection rate and delay vary. It also has an official source with a DOI and checksums. The price is size, and less direct comparison with older papers.
+**Why two datasets?**
+The assistant describes one run at a time, so one clear run per fault is enough. Measuring fault detection is different, so P4 uses Rieth 2017. It has 500 independent runs per fault, so I can say how much my detection rate and delay vary. It also has an official source with a DOI and checksums. The price is size, and less direct comparison with older papers.
 
 **What does a checksum prove, and what does it not?**
-It proves the file matches the checksum. It does not prove the checksum is the right one. That is why I take it from the official source over HTTPS, and never compute it from my own copy.
+It proves the file matches the checksum. It does not prove the checksum is the right one. So I take it from the official source when there is one. The Braatz mirror has none, so there my own checksum proves only that the file has not changed.
 
 **What happens if the download dies halfway?**
 The partial data stays in a `.part` file, so nothing can read it as real data. The next run keeps the valid files and downloads the missing one again.
@@ -186,14 +207,14 @@ The partial data stays in a `.part` file, so nothing can read it as real data. T
 It is large, binary and never edited. The script and a small file of checksums identify it exactly.
 
 **Why MD5?**
-It is what the publisher provides. Its known weakness is preparing two new files that match, not matching a file that already exists, so it is enough here. I would not use it for signatures.
+It is what Harvard provides for the P4 files, and one method for both sources is simpler. Its known weakness is preparing two new files that match, not matching a file that already exists, so it is enough here. I would not use it for signatures.
 
 ## What is left
 
 When [Dataverse](https://doi.org/10.7910/DVN/6C3JR1) is back, expected in the week of January 4, 2027:
 
 1. Open each file's page on Dataverse, find its MD5 and copy it into `config/dataset.json`, in quotes, replacing `null`.
-2. Run `make data`.
+2. Add the file names to `TEP_FILES` in `.env`, then run `make data`.
 3. Compare the file sizes with the ones DataCite, the DOI registry, lists: 24678017, 47327663 and 836882037 bytes. DataCite gives sizes without names; the pairing here is inferred from the row counts.
 4. Run `make data` again: every file should be "already present and correct".
 5. Commit `config/dataset.json`.

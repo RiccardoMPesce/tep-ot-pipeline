@@ -98,25 +98,29 @@ new entry that references the old one.
   three checksums, which happens once.
 - **Options considered:** keep D-006; a committed file with the publisher's MD5, filled in by hand; no
   script, only the `curl` and `md5` commands.
-- **Choice:** `config/dataset.json` holds the DOI and published MD5 of each file. One command,
+- **Choice:** `config/dataset.json` holds the web address and MD5 of each file. One command,
   `make data`, downloads and checks. Still standard library only.
 - **Why:** same protection against damaged, cut or swapped files with about half the lines. A copying
   mistake is harmless: the check fails and nothing is accepted.
 - **Trade-offs:** MD5 instead of SHA-256. MD5 is broken for collisions (one author preparing two files
   with the same checksum), but no practical way is known to forge a match for a file that already
   exists, which is our risk. A reviewer may still ask, so be ready to explain it.
+- **Update, 29 December 2026 (decided by me):** the same script and file serve both sources, Harvard and the
+  Braatz mirror. MD5 stays for both. A damaged or failed download stops with an error.
 
 > From D-008 on, **"Why" is left for me to write**, with a question to guide me.
 
 ### D-008 - Braatz files for the first slice
 - **Date:** 2026-12-28
-- **Status:** proposed
+- **Status:** accepted on 29 December 2026
 - **Context:** Harvard Dataverse, the source of Rieth 2017 (D-005), is offline until about 4 January 2027,
   which is the deadline of the assistant.
 - **Options considered:** wait; an unofficial copy of Rieth 2017; the Braatz files from a GitHub mirror.
 - **Choice:** Braatz files from a fixed commit of the mirror, for the assistant only. D-005 still holds for P4.
   Runs, chosen by me on 29 December 2026: normal, IDV 4 (hidden by a controller) and IDV 6 (large upset).
-- **Why:** *to write. Guiding question: what does the assistant need from the data that differs from what P4 needs?*
+- **Why (in my words):** for the assistant one run is enough, because its answer can be checked against the file
+  itself. For measuring fault detection it is not enough: it gives one detection delay, which cannot tell
+  whether that delay is typical.
 - **Trade-offs:** one run per fault, so no statement about variability. We compute the checksums ourselves,
   so they prove the files have not changed, not that the mirror is genuine.
 

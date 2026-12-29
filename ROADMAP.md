@@ -16,7 +16,7 @@ section) you should confirm when you open them.
 | 0 | Repo bootstrap, tooling, docs skeleton | done |
 | **P1** | **Process and data** | |
 | 1.1 | What TEP is: units, streams, variables, faults | done |
-| 1.2 | Choose and download the dataset | in progress (spec for the Braatz files) |
+| 1.2 | Choose and download the dataset | done |
 | 1.3 | Load and validate the data | todo |
 | 1.4 | Explore normal vs faulty runs | todo |
 | 1.5 | Tag map `config/tags.yaml` with plant-style names | todo |
@@ -124,7 +124,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
   2. How will you prove next month that you are using exactly the same files? (hint: hashes)
   3. Where in a real plant does "the data" come from? Who would you ask, and in what format?
 - **What I build:** `scripts/download_data.py` (download, checksum verify, idempotent: skip if already
-  present and valid); `make data` target; settings in `.env`, DOI and MD5 of each file in
+  present and valid); `make data` target; settings in `.env`, web address and MD5 of each file in
   `config/dataset.json`. No runtime dependency: stdlib `urllib` is enough (D-007).
 - **Done when:** `rm -rf data/* && make data` restores the data and checksums pass; a test covers the
   checksum function (good file + corrupted file).

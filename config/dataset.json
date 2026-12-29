@@ -1,18 +1,30 @@
 {
+  "d00_te.dat": {
+    "url": "https://raw.githubusercontent.com/camaramm/tennessee-eastman-profBraatz/0643318858ce7c87292bd59820b459e12a13d009/d00_te.dat",
+    "md5": "0f5c530464b358b3b69b117a95d50081"
+  },
+  "d04_te.dat": {
+    "url": "https://raw.githubusercontent.com/camaramm/tennessee-eastman-profBraatz/0643318858ce7c87292bd59820b459e12a13d009/d04_te.dat",
+    "md5": "7aafe6edb329f913a4701a29907de235"
+  },
+  "d06_te.dat": {
+    "url": "https://raw.githubusercontent.com/camaramm/tennessee-eastman-profBraatz/0643318858ce7c87292bd59820b459e12a13d009/d06_te.dat",
+    "md5": "000752aba096107614e53d36cc40f68e"
+  },
   "TEP_FaultFree_Training.RData": {
-    "doi": "doi:10.7910/DVN/6C3JR1/TMBUVJ",
+    "url": "https://dataverse.harvard.edu/api/access/datafile/:persistentId?persistentId=doi:10.7910/DVN/6C3JR1/TMBUVJ",
     "md5": null
   },
   "TEP_FaultFree_Testing.RData": {
-    "doi": "doi:10.7910/DVN/6C3JR1/Q4NOFD",
+    "url": "https://dataverse.harvard.edu/api/access/datafile/:persistentId?persistentId=doi:10.7910/DVN/6C3JR1/Q4NOFD",
     "md5": null
   },
   "TEP_Faulty_Training.RData": {
-    "doi": "doi:10.7910/DVN/6C3JR1/6QOWUU",
+    "url": "https://dataverse.harvard.edu/api/access/datafile/:persistentId?persistentId=doi:10.7910/DVN/6C3JR1/6QOWUU",
     "md5": null
   },
   "TEP_Faulty_Testing.RData": {
-    "doi": "doi:10.7910/DVN/6C3JR1/IL0XP0",
+    "url": "https://dataverse.harvard.edu/api/access/datafile/:persistentId?persistentId=doi:10.7910/DVN/6C3JR1/IL0XP0",
     "md5": null
   }
 }

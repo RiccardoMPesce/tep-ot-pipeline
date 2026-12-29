@@ -3,7 +3,7 @@ A small industrial data chain on a simulated chemical plant, built in the open: 
 read-only assistant that answers questions about it, then OPC UA, a historian and fault detection inside a
 segmented OT architecture.
 
-> **Early stage.** The process is documented and the download script is written. The assistant and
+> **Early stage.** The process is documented and the data download works. The assistant and
 > everything after it are **planned**, not done.
 
 ## Goal
@@ -37,7 +37,7 @@ flowchart LR
 | Part | State |
 |---|---|
 | Process description, key measurements | Written |
-| Dataset download | Script tested locally; switching source, see below |
+| Dataset download | Working: one normal and two faulty runs |
 | Plant data assistant | Planned, due 4 January 2027 |
 | OPC UA, historian, Grafana, fault detection, IEC 62443 architecture | Planned |
 
@@ -66,13 +66,10 @@ Requires [uv](https://docs.astral.sh/uv/). uv installs the pinned Python version
 make setup   # create .venv from uv.lock, install pre-commit hook
 make lint    # ruff check + format check
 make test    # pytest
-make data    # download the dataset (about 0.9 GB) and verify it
+make data    # download three simulated plant runs (about 2.4 MB) and verify them
 ```
 
 Settings live in `.env`, created from [.env.example](.env.example) on the first `make data`.
-
-**Not working yet:** `make data` points to Harvard Dataverse, which is offline until about 4 January 2027.
-The next step switches it to the Braatz files ([D-008](docs/DECISIONS.md)).
 
 *Instructions for each new part will be added when it works.*
 
@@ -93,5 +90,14 @@ The next step switches it to the Braatz files ([D-008](docs/DECISIONS.md)).
 [Decisions](docs/DECISIONS.md) · [Glossary](docs/GLOSSARY.md) ·
 [Learning log](docs/LEARNING_LOG.md) · [Step notes](docs/notes/README.md)
 
+## Data
+Runs simulated by the Large Scale Systems Research Laboratory, Professor Richard Braatz, University of Illinois
+(copyright 1998-2002, The Board of Trustees of the University of Illinois). They are downloaded from a
+[mirror](https://github.com/camaramm/tennessee-eastman-profBraatz), which includes their licence, and are not
+stored here. References, as the authors ask:
+- J.J. Downs, E.F. Vogel, "A plant-wide industrial process control problem", *Computers and Chemical
+  Engineering* 17, 245-255, 1993.
+- L.H. Chiang, E.L. Russell, R.D. Braatz, *Fault Detection and Diagnosis in Industrial Systems*, Springer, 2001.
+
 ## License
-MIT
+MIT, for the code in this repository.
