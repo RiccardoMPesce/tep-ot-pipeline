@@ -416,3 +416,4 @@ TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool ca
 - Live data from the historian instead of recorded runs
 - RAG on plant manuals
 - Web interface
+- MQTT from L3 to a broker in DMZ (only one consumer, no need for now). Be it P5.2, as an hypothetical scenario 
