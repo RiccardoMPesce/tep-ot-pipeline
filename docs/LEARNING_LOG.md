@@ -19,6 +19,7 @@ updates this file. My answers stay as I gave them; corrections are shown separat
 | 0 | Repository setup | 🟡 | Mention committing the lock file and fixing the Python version |
 | 1.1 | What TEP is | 🟡 | Step closed. Practise the full walk-through out loud, saying what each unit does |
 | 1.2 | Dataset download | ✅ | Step closed. Remember the two damaged-file cases |
+| 1.3 | Load and validate | 🟡 | Step closed. Remember: a row is one instant, not an interval |
 
 ---
 
@@ -199,6 +200,91 @@ the other case, where the file was already there.
 | Just downloaded | Its MD5 is wrong, so the script stops with an error. The file keeps the name `.part`, so no later step can use it by mistake. |
 
 `.part` does not mean a piece of the file: it is the temporary name of the whole file until its MD5 is checked.
+
+---
+
+## Step 1.3 - Load and validate the data
+*31 December 2026*
+
+| | |
+|---|---|
+| **Built** | [Loader](../analytics/load_run.py), its tests, [step note](notes/step1.3.md) |
+| **Who** | Behaviour decided by me. Code and tests by the LLM. |
+| **Checked by** | 18 tests, and all 22 Braatz test runs load with their values unchanged |
+
+### My spec
+
+> **Time:** 8 hours is 20 * 8 = 160 rows. In this case, first row is minute 0. It spans from minute 0 to minute 3.
+
+🟡 **160 rows is right.** Two points on the rest. A row is a reading at **one instant**, not an interval. And the
+simulator code published with the data writes its first row after 180 seconds, which suggests **minute 3**. The code
+uses minute 0, as I chose, until I confirm or change it.
+
+> **Wrong shape:** Yes, errors should be notified. Never ever has anything be fixed silently.
+
+✅ **Correct.** The loader refuses the file and says what is wrong.
+
+> **Wrong values:** Measures validation taking the process physics as reference but without accepting what is faulty. A
+> faulty run is still notified. I might be clipping the values within the correct range but that would be inaccurate
+
+🟡 **Using physics is right, and so is rejecting clipping:** it would invent data and hide the very fault we look for.
+What needs separating is two meanings of "faulty":
+
+| | Example | Loader |
+|---|---|---|
+| Bad **data** | Pressure of -500 kPa, a level of 300 % | Refuse |
+| Bad **process** | Pressure rising to 3000 kPa in IDV 6 | Accept. Finding it is the job of the tools and, later, of PCA |
+
+> **Library:** It is, even though polars nowadays is better performance wise and still holds retrocompatibility with pandas
+
+🟡 **Polars is often faster, but not compatible with pandas code:** the API differs. Tables can be converted.
+See [D-014](DECISIONS.md).
+
+### Second round
+*31 December 2026*
+
+> **Wrong values:** that [a bad process] is to be accepted, I am talking about bad meaningless data.
+
+✅ **Correct.** The loader refuses meaningless data and accepts an upset plant.
+
+> **Time:** Ok as of min 3
+
+✅ **Decided: the first row is minute 3.** The code used 0 until this was decided.
+
+> **Values just outside 0-100 %:** Those might be due to numerical approximation so it might be worth to clip and keep
+> them if the number slightly exceeds those
+
+🟡 **Keeping them is right. The cause is different,** and it speaks against clipping:
+
+| Value | Cause, from the simulator code |
+|---|---|
+| -0.006 % (XMEAS 37) | **Measurement noise.** The real amount is about 0.02 %, and the simulated analyser adds random noise of 0.01 %. |
+| 100.46 % (XMV 9) | **The controller asks for more than fully open.** The value is written before the simulator limits it to 100. |
+
+Clipping would also break my own rule that nothing is fixed silently. See the decision below.
+
+### Explain back: why is the first row minute 3?
+
+> **My answer:** Because it get the whole 3 minute interval, that is why.
+
+🟡 **Close.** The plant does run for a whole 3 minutes first, but the row does not cover that interval. It is one
+reading taken **at the end** of it, like a photo, not a film.
+
+> **Stronger version:** The simulator runs for 3 minutes before it writes its first row, so row n is the reading at
+> n x 3 minutes.
+
+### Decision: which values to refuse
+
+> **My answer:** If you say so, as long as you thoroughly motivate and convince in evidence based manner in the
+> appropriate files.
+
+✅ **Good condition to set.** The rule was then tested on all 22 runs: strict 0-100 % would refuse every one, while -1 to
+101 % refuses none. Evidence in [D-015](DECISIONS.md).
+
+### What the data showed
+- ❌ **The tutor's numbers for IDV 6 were misleading.** They averaged all rows after hour 8, but the plant shuts down
+  at row 279 and is frozen from there. The large rise in XMV 10 came only from the frozen part: before the shutdown
+  it falls slightly. The conclusion holds: many tags move.
 
 ---
 

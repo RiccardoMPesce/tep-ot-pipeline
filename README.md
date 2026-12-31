@@ -8,7 +8,7 @@ segmented OT architecture.
 
 ## Goal
 
-**First, by 4 January 2027: a plant data assistant (planned).** Ask "What changed after hour 8?" and get an
+**First, by 5 January 2027: a plant data assistant (planned).** Ask "What changed after hour 8?" and get an
 answer with numbers and tags. The LLM chooses which tool to call; tested Python code computes every number.
 
 ```mermaid
@@ -38,7 +38,8 @@ flowchart LR
 |---|---|
 | Process description, key measurements | Written |
 | Dataset download | Working: one normal and two faulty runs |
-| Plant data assistant | Planned, due 4 January 2027 |
+| Loading and validation | Working: names, times and physical limits checked |
+| Plant data assistant | Planned, due 5 January 2027 |
 | OPC UA, historian, Grafana, fault detection, IEC 62443 architecture | Planned |
 
 Step-by-step plan: [ROADMAP.md](ROADMAP.md).

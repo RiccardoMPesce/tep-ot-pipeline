@@ -7,7 +7,10 @@ license = "MIT"
 requires-python = ">=3.11"
 # Runtime dependencies are added one at a time, by the step that needs them,
 # with the reason recorded in docs/DECISIONS.md.
-dependencies = []
+dependencies = [
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+]
 
 # No [build-system]: this is a uv "project", not an installable package.
 # Top-level folders (opcua_server/, collector/, analytics/) are imported directly.

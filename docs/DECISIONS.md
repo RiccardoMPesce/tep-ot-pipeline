@@ -183,3 +183,31 @@ new entry that references the old one.
 - **Evidence:** in the Braatz run with IDV 4, the mean of XMV 10 after hour 8 is about 7 standard deviations
   from normal. The other 51 variables stay within about 0.3.
 - **Trade-offs:** two more tags to map. Faults that show elsewhere are still missed, such as IDV 6 in XMEAS 1.
+
+### D-014 - pandas for tables
+- **Date:** 2026-12-31
+- **Status:** accepted (decided by me)
+- **Context:** step 1.3 needs a table with named columns and a time for each row. First runtime dependency.
+- **Options considered:** pandas; Polars; NumPy only.
+- **Choice:** pandas, plus NumPy, which pandas already installs and our loader uses directly.
+- **Why (in my words):** pandas is fine, "even though polars nowadays is better performance wise".
+- **Tutor's note:** a run has 960 rows, so speed makes no visible difference here. Polars is not a drop-in
+  replacement: its API differs and it has no row index, though tables can be converted between the two.
+- **Trade-offs:** if the 9.6 million rows of Rieth 2017 become too slow or too large in P4, reconsider Polars.
+
+### D-015 - Which values the loader refuses
+- **Date:** 2026-12-31
+- **Status:** accepted by me, on condition that the evidence is documented. Proposed and tested by the tutor.
+- **Context:** a file can have the right shape and still hold meaningless numbers. An upset plant must still load.
+- **Options considered:** no check; strict 0-100 %; 0-100 % with clipping; 0-100 % with a margin, values unchanged.
+- **Choice:** refuse a file if a level, concentration or valve is outside -1 to 101 %, a temperature is below
+  absolute zero, or a pressure is below a perfect vacuum. Values are never changed.
+- **Evidence:** measured on all 22 Braatz test runs, normal and faulty.
+  - Strict 0-100 % would refuse **every one of the 22 runs**, including the normal one.
+  - The most extreme values are -0.58 % and 100.46 %, so a margin of 1 accepts all 22 with room to spare.
+  - Causes: random noise of 0.01 % on an analyser reading about 0.02 % (XMEAS 37), and controller outputs written
+    before the simulator limits them to 0-100 (`teprob.f`, `temain_mod.f`).
+- **Why not clip:** it would remove only the negative half of the noise, so averages near zero would be slightly too
+  high. It would also hide that a controller is at its limit, which is useful to know. And nothing is fixed silently.
+- **Trade-offs:** these limits catch only nonsense. A plausible but wrong value, such as a stuck or swapped sensor,
+  still passes. The margin of 1 is a judgement: larger than anything seen, small enough to catch a wrong column or unit.

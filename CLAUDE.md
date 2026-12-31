@@ -5,7 +5,7 @@ A small, reproducible IT/OT data chain on the Tennessee Eastman Process (TEP): f
 OPC UA → collected into a time-series historian (TimescaleDB) → visualised in Grafana → process
 monitoring and fault detection (PCA with T² and SPE, then an autoencoder for comparison) → documented
 inside a segmented OT reference architecture (Purdue model, IEC 62443 zones and conduits). A first slice,
-due 4 January 2027, is a **read-only plant data assistant**: an LLM that answers questions about a run by
+due 5 January 2027, is a **read-only plant data assistant**: an LLM that answers questions about a run by
 calling deterministic tools, with a published evaluation. Use plant language, not
 software-platform language. The owner is a computer engineer (M.Sc., 6 years in software
 and data) moving into industrial OT. This repo is a portfolio piece **and** a training ground: the
@@ -33,7 +33,7 @@ evidence.** No vibe coding. **The owner decides; the LLM assists** (see A9).
    `docs/LEARNING_LOG.md` (see A7); remind the owner to fill `docs/notes/stepX.Y.md` and, if needed,
    `docs/DECISIONS.md` and `docs/GLOSSARY.md`; suggest a Conventional Commit message.
 
-**Until 4 January 2027 only**, so that sessions fit in 60-90 minutes: 1 warm-up question, 1-2 opening
+**Until 5 January 2027 only**, so that sessions fit in 60-90 minutes: 1 warm-up question, 1-2 opening
 questions, 1 closing question. The full protocol applies again after that date.
 
 ## A3. Who does what
@@ -102,7 +102,7 @@ If the owner drifts (new features, platforms, agents, UIs), name it and bring th
 
 **One exception:** the read-only plant data assistant (P1.5). Its limits: one assistant, three tools, plain
 provider SDKs (Anthropic by default, OpenAI and Gemini selectable in config), command line, no write path to anything. No LangChain, LangGraph, vector database, RAG,
-multi-agent, MCP or web UI. Until 4 January 2027, answer any drift with a reminder of that deadline.
+multi-agent, MCP or web UI. Until 5 January 2027, answer any drift with a reminder of that deadline.
 
 ## A9. LLM-assisted engineering
 This project should show that an LLM can speed up the work without making the decisions.

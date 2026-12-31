@@ -20,10 +20,13 @@ before an interview: read the short version first, then the reasoning.
 |---|---|---|
 | `d00_te.dat` | Normal | Nothing |
 | `d04_te.dat` | IDV 4 | Cooling water arrives warmer. The controller hides it: of our 12 tags only XMV 10, the cooling valve, moves |
-| `d06_te.dat` | IDV 6 | Feed A is lost. Many tags move, including reactor pressure |
+| `d06_te.dat` | IDV 6 | Feed A is lost. Reactor pressure climbs until the plant **shuts down** at row 279, almost 6 h after the fault |
 
 - Each file has 960 rows (48 h, one every 3 minutes) and 52 columns, and is about 0.8 MB. There is no header and no timestamp.
 - **Source:** a [GitHub mirror](https://github.com/camaramm/tennessee-eastman-profBraatz/tree/0643318858ce7c87292bd59820b459e12a13d009), because the original site is gone. The address contains one fixed commit, so later changes to the mirror do not affect us.
+- **IDV 6 after row 278 is not a running plant.** When pressure passes 3000 kPa the simulator freezes the process: the
+  continuous measurements stay constant while some valve signals drift to their limits. Averages that include those
+  rows are misleading.
 - **The file name reveals the fault.** The assistant must never see it, so step A.1 gives the runs neutral names.
 
 ## The dataset for P4: Rieth 2017

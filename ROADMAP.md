@@ -17,10 +17,10 @@ section) you should confirm when you open them.
 | **P1** | **Process and data** | |
 | 1.1 | What TEP is: units, streams, variables, faults | done |
 | 1.2 | Choose and download the dataset | done |
-| 1.3 | Load and validate the data | todo |
+| 1.3 | Load and validate the data | done |
 | 1.4 | Explore normal vs faulty runs | todo |
 | 1.5 | Tag map `config/tags.yaml` with plant-style names | todo |
-| **P1.5** | **Plant data assistant** *(due 4 January 2027)* | |
+| **P1.5** | **Plant data assistant** *(due 5 January 2027)* | |
 | A.1 | Load the runs into SQLite | todo |
 | A.2 | Evaluation set: 15 questions with expected answers | todo |
 | A.3 | Three deterministic tools | todo |
@@ -57,21 +57,23 @@ section) you should confirm when you open them.
 
 ---
 
-## Plan to 4 January 2027
+## Plan to 5 January 2027
 
 Goal: a small, honest, working assistant that answers questions about a TEP run. Hours are estimates.
 
 | Date | Steps | Hours |
 |---|---|---|
-| 28 Dec | 1.1 short version, 1.2 | 1 |
-| 29 Dec | 1.3, A.1 | 1.5 |
-| 30 Dec | 1.4 short version, A.2 | 1.5 |
-| 2 Jan | 1.5 for 12 tags, A.3 | 2.5 |
-| 3 Jan | A.4, A.5 | 2.5 |
-| 4 Jan | A.6 | 1 |
+| 28-29 Dec | 1.1 short version, 1.2 *(done)* | 1 |
+| 31 Dec | 1.3 *(done)*, A.1 | 1.5 |
+| 2 Jan | 1.4 short version, A.2 | 1.5 |
+| 3 Jan | 1.5 for 12 tags, A.3 | 2.5 |
+| 4 Jan | A.4 with Anthropic only, A.5 | 2.5 |
+| 5 Jan | A.6 | 1 |
 
-- **Total: about 10 hours**, the top of the budget. 3 January is the day most likely to slip.
-- **If time runs out, cut in this order:** the OpenAI and Gemini adapters (they move after 4 January), the figure in 1.4, then 15 questions down to 10. Never cut the
+- **Moved from 4 to 5 January, decided by me on 31 December:** 1.3 slipped two days and 1 January is a holiday.
+- **Already cut:** the OpenAI and Gemini adapters move after 5 January. The provider stays a config setting.
+- **Total: about 10 hours**, the top of the budget. 4 January is the day most likely to slip.
+- **If time runs out, cut in this order:** the figure in 1.4, then 15 questions down to 10. Never cut the
   tool tests, the limits, the logging or the failures in the results.
 - **Order of work:** 1.1, 1.2, 1.3, A.1, 1.4, A.2, 1.5, A.3, A.4, A.5, A.6. Then P2.
 
@@ -80,7 +82,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 ## P1 - Process and data
 
 ### 1.1 What TEP is *(concept only, no code)*
-- **Short version until 4 January (30 min):** units, main streams and the key tags. The note and diagram
+- **Short version until 5 January (30 min):** units, main streams and the key tags. The note and diagram
   exist; what is left is explaining the plant without notes, naming every unit.
 - **Goal:** describe the TEP plant like a process engineer would at a shift handover.
 - **Concept:** the five major units (reactor, condenser, vapour-liquid separator, recycle compressor,
@@ -108,7 +110,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 - **Note:** `docs/notes/step1.1.md`. GLOSSARY: XMEAS, XMV, IDV, purge, stripper, inert, ...
 
 ### 1.2 Choose and download the dataset
-- **Until 4 January:** use the Braatz files, because Harvard Dataverse is offline (D-008). Fetch only
+- **Until 5 January:** use the Braatz files, because Harvard Dataverse is offline (D-008). Fetch only
   `d00_te.dat` (normal), `d04_te.dat` (IDV 4) and `d06_te.dat` (IDV 6), from one fixed GitHub commit. Rieth 2017 returns for P4.
 - **Goal:** a reproducible script that fetches the TEP data into `data/` and verifies it.
 - **Concept:** what each dataset contains and how it was generated (simulation length, sampling
@@ -147,7 +149,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 - **Note:** `docs/notes/step1.3.md`.
 
 ### 1.4 Explore normal vs faulty runs
-- **Short version until 4 January:** the normal run against one easy fault, one figure. The other faults
+- **Short version until 5 January:** the normal run against one easy fault, one figure. The other faults
   come before P4.
 - **Goal:** see with your own eyes what a fault does to the process, before any model.
 - **Concept:** steady state vs. disturbance; step, random-variation and sticking-valve fault types
@@ -167,7 +169,7 @@ Goal: a small, honest, working assistant that answers questions about a TEP run.
 - **Note:** `docs/notes/step1.4.md`. GLOSSARY: steady state, disturbance, controlled vs manipulated variable.
 
 ### 1.5 Tag map with plant-style names
-- **Until 4 January:** 12 tags: the 10 key measurements plus the valves XMV 6 and XMV 10 (D-013). The
+- **Until 5 January:** 12 tags: the 10 key measurements plus the valves XMV 6 and XMV 10 (D-013). The
   other 40 follow before P2.
 - **Goal:** move from `XMEAS_07` to plant tags that an instrument engineer would recognise.
 - **Concept:** ISA-5.1 instrument identification (first letter = measured variable, following letters =
@@ -259,7 +261,7 @@ TEP files -> loader/validation -> SQLite -> data access -> tools -> LLM (tool ca
   2. TEP is famous, so the model may recognise a fault from memory. How should the assistant present a guess?
 - **What I specify:** the loop's limits, its behaviour on errors, and what the system prompt must enforce.
 - **What gets built:** the loop, the logging, and one small client interface with an adapter per provider.
-  Anthropic first and working end to end, then OpenAI and Gemini. Runtime dependencies: their SDKs (D-011).
+  Only Anthropic until 5 January, then OpenAI and Gemini. Runtime dependencies: their SDKs (D-011).
 - **Done when:** one real question works from the command line, the log holds every field listed above, and
   a test with a fake client shows that the loop stops at the limit. An unknown provider or a missing key gives
   a clear error. An adapter never run against the real service is listed as untested.
